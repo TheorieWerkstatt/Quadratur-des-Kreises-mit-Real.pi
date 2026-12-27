@@ -9,7 +9,10 @@ Lizenz:  CC BY-NC 4.0 (https://creativecommons.org)
 Copyright (c) 2026 Arton Duraku
 """
 
+import sys
 from decimal import Decimal, getcontext, ROUND_FLOOR, ROUND_CEILING
+
+sys.set_int_max_str_digits(50000)
 
 
 def arctan_inv(m: int, prec: int) -> Decimal:
@@ -45,7 +48,6 @@ def main() -> None:
     pi_hi_num = int((pi_exact * scale_pi).to_integral_value(rounding=ROUND_CEILING)) + 2
 
     # 761-Stellen-Zertifikat (für pi/4 * 100 = 25 * pi)
-    # 25 * pi_lo_num / 10^10020 >= z_761 / 10^761  <=>  z_761 * 10^(10020 - 761) <= 25 * pi_lo_num
     z_761 = (25 * pi_lo_num) // (10 ** (scale_pi_exp - 761))
     assert z_761 * (10 ** (scale_pi_exp - 761)) <= 25 * pi_lo_num
     assert 25 * pi_hi_num <= (z_761 + 1) * (10 ** (scale_pi_exp - 761))
@@ -72,6 +74,8 @@ set_option exponentiation.threshold 20000
 set_option maxHeartbeats 0
 
 namespace ZertifikatDaten
+
+open QuadraturOhnePi
 
 def scale_pi_val : ℕ := 10 ^ {scale_pi_exp}
 

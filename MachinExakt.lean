@@ -83,7 +83,7 @@ lemma arctan_sub_partial_sum_integral (x : ℝ) (K : ℕ) :
     have h_pow_rel : (-t ^ 2) ^ K = (-1 : ℝ) ^ K * t ^ (2 * K) := by
       rw [neg_eq_neg_one_mul, mul_pow, ← pow_mul]
     field_simp [h_pos_denom]
-    linear_combination -h_alg + h_pow_rel
+    linear_combination -2 * h_alg + 2 * h_pow_rel
   have h_cont : Continuous (fun t : ℝ => (-1 : ℝ) ^ K * (t ^ (2 * K) / (1 + t ^ 2))) := by
     apply Continuous.mul continuous_const
     apply Continuous.div (continuous_pow (2 * K)) (continuous_const.add (continuous_pow 2))

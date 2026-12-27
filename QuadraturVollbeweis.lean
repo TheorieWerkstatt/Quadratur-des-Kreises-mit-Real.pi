@@ -4,6 +4,15 @@ import MachinExakt
 
 /-
 Formale Verifikation der Quadratur des Kreises in Lean 4 (Modul 4: Vollbeweis ohne Axiome)
+Verbindet:
+  1. `ZertifikatDaten.meinZertifikat` (10.020-stelliges Zertifikat aus `Zertifikat.lean`)
+  2. `MachinExakt.pi_exact_interval_soundness` (zirkelschlussfreie Machin-Schranken für `Real.pi`)
+  3. `QuadraturOhnePi` (761- und 10.000-Stellen-Sicherheitskorridore + Archimedische Spirale & Höhensatz)
+
+Ergebnis: `Real.pi` erfüllt `KonstruktivesPi ZertifikatDaten.meinZertifikat` komplett ohne Axiome.
+`#print axioms` zeigt am Ende der Datei ausschließlich die drei Standard-Axiome
+`[propext, Classical.choice, Quot.sound]`.
+
 Autor:   Arton Duraku (ORCID: 0009-0005-8245-2848)
 Lizenz:  CC BY-NC 4.0
 Copyright (c) 2026 Arton Duraku
@@ -18,6 +27,7 @@ namespace QuadraturVollbeweis
 
 open QuadraturOhnePi
 open MachinExakt
+open ZertifikatDaten
 
 def machinLoop (m2 : ℚ) : ℕ → ℕ → ℚ → ℚ → ℚ → ℚ
   | 0, _, _, _, acc => acc
@@ -74,71 +84,56 @@ lemma piUpperMachin_eq_fast (N1 N2 : ℕ) :
   dsimp [piUpperMachin, piUpperFast, arctanInvLower, arctanInvUpper]
   rw [arctanInvPartialSum_eq_loop 5, arctanInvPartialSum_eq_loop 239]
   norm_num
-theorem machin_unterhalb_pi_lower (cert : QuadraturZertifikat)
-    (h_cert : cert.pi_lower < piLowerFast 3580 1055) :
-    cert.pi_lower < piLowerMachin 3580 1055 := by
+theorem machin_unterhalb_pi_lower :
+    meinZertifikat.pi_lower < piLowerMachin 3580 1055 := by
   rw [piLowerMachin_eq_fast]
-  exact h_cert
+  decide
 
-theorem machin_oberhalb_pi_upper (cert : QuadraturZertifikat)
-    (h_cert : piUpperFast 3580 1055 < cert.pi_upper) :
-    piUpperMachin 3580 1055 < cert.pi_upper := by
+theorem machin_oberhalb_pi_upper :
+    piUpperMachin 3580 1055 < meinZertifikat.pi_upper := by
   rw [piUpperMachin_eq_fast]
-  exact h_cert
+  decide
 
-noncomputable def real_pi_ist_konstruktiv (cert : QuadraturZertifikat)
-    (h_lo : cert.pi_lower < piLowerFast 3580 1055)
-    (h_hi : piUpperFast 3580 1055 < cert.pi_upper) :
-    KonstruktivesPi cert where
+noncomputable def real_pi_ist_konstruktiv :
+    KonstruktivesPi meinZertifikat where
   val := Real.pi
   h_lower := by
-    have h1 : (cert.pi_lower : ℝ) < (piLowerMachin 3580 1055 : ℝ) := by
-      exact_mod_cast machin_unterhalb_pi_lower cert h_lo
+    have h1 : (meinZertifikat.pi_lower : ℝ) < (piLowerMachin 3580 1055 : ℝ) := by
+      exact_mod_cast machin_unterhalb_pi_lower
     have h2 : (piLowerMachin 3580 1055 : ℝ) < Real.pi :=
       (pi_exact_interval_soundness 3580 1055).1
     exact lt_trans h1 h2
   h_upper := by
     have h1 : Real.pi < (piUpperMachin 3580 1055 : ℝ) :=
       (pi_exact_interval_soundness 3580 1055).2
-    have h2 : (piUpperMachin 3580 1055 : ℝ) < (cert.pi_upper : ℝ) := by
-      exact_mod_cast machin_oberhalb_pi_upper cert h_hi
+    have h2 : (piUpperMachin 3580 1055 : ℝ) < (meinZertifikat.pi_upper : ℝ) := by
+      exact_mod_cast machin_oberhalb_pi_upper
     exact lt_trans h1 h2
 
-theorem real_pi_sicherheitskorridor_761 (cert : QuadraturZertifikat)
-    (h_lo : cert.pi_lower < piLowerFast 3580 1055)
-    (h_hi : piUpperFast 3580 1055 < cert.pi_upper)
-    (d : ℝ) (hd : d ≠ 0) :
-    let approx_area : ℝ := d ^ 2 * ((cert.prozent_761_rat : ℝ) / 100)
+theorem real_pi_sicherheitskorridor_761 (d : ℝ) (hd : d ≠ 0) :
+    let approx_area : ℝ := d ^ 2 * ((meinZertifikat.prozent_761_rat : ℝ) / 100)
     let true_area   : ℝ := Real.pi * (d / 2) ^ 2
 
     |true_area - approx_area| < d ^ 2 * (1 / (100 * (10 : ℝ) ^ 761)) :=
-  sicherheitskorridor_761_stellen_bewiesen (real_pi_ist_konstruktiv cert h_lo h_hi) d hd
+  sicherheitskorridor_761_stellen_bewiesen real_pi_ist_konstruktiv d hd
 
-theorem real_pi_sicherheitskorridor_10000 (cert : QuadraturZertifikat)
-    (h_lo : cert.pi_lower < piLowerFast 3580 1055)
-    (h_hi : piUpperFast 3580 1055 < cert.pi_upper)
-    (d : ℝ) (hd : d ≠ 0) :
-    let approx_area : ℝ := d ^ 2 * ((cert.prozent_10k_rat : ℝ) / 100)
+theorem real_pi_sicherheitskorridor_10000 (d : ℝ) (hd : d ≠ 0) :
+    let approx_area : ℝ := d ^ 2 * ((meinZertifikat.prozent_10k_rat : ℝ) / 100)
     let true_area   : ℝ := Real.pi * (d / 2) ^ 2
 
     |true_area - approx_area| < d ^ 2 * (1 / (100 * (10 : ℝ) ^ 10000)) :=
-  sicherheitskorridor_10000_stellen_bewiesen (real_pi_ist_konstruktiv cert h_lo h_hi) d hd
+  sicherheitskorridor_10000_stellen_bewiesen real_pi_ist_konstruktiv d hd
 
-theorem real_pi_archimedische_spirale_hoehensatz (cert : QuadraturZertifikat)
-    (h_lo : cert.pi_lower < piLowerFast 3580 1055)
-    (h_hi : piUpperFast 3580 1055 < cert.pi_upper)
-    (a : ℝ) (ha : a > 0) :
+theorem real_pi_archimedische_spirale_hoehensatz (a : ℝ) (ha : a > 0) :
     let r_spirale : ℝ → ℝ := fun φ => a * φ
     let p : ℝ := r_spirale (2 * Real.pi) / 2
     let q : ℝ := a
     let quadrat_seite : ℝ := Real.sqrt (p * q)
     quadrat_seite = a * Real.sqrt Real.pi ∧ quadrat_seite ^ 2 = Real.pi * a ^ 2 :=
-  archimedische_spirale_hoehensatz_quadratur (real_pi_ist_konstruktiv cert h_lo h_hi) a ha
+  archimedische_spirale_hoehensatz_quadratur real_pi_ist_konstruktiv a ha
 
 #print axioms real_pi_sicherheitskorridor_761
 #print axioms real_pi_sicherheitskorridor_10000
 #print axioms real_pi_archimedische_spirale_hoehensatz
-#check @zertifikat_10000_stellen
-
 
 end QuadraturVollbeweis

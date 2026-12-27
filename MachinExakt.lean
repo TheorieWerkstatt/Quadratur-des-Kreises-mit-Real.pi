@@ -82,8 +82,14 @@ lemma arctan_sub_partial_sum_integral (x : ℝ) (K : ℕ) :
     have h_alg := geom_alt_identity t K
     have h_pow_rel : (-t ^ 2) ^ K = (-1 : ℝ) ^ K * t ^ (2 * K) := by
       rw [neg_eq_neg_one_mul, mul_pow, ← pow_mul]
-    field_simp [h_pos_denom]
-    linear_combination -2 * h_alg + 2 * h_pow_rel
+    apply mul_right_cancel₀ h_pos_denom
+    calc ((-1 : ℝ) ^ K * (t ^ (2 * K) / (1 + t ^ 2))) * (1 + t ^ 2)
+      _ = (-1 : ℝ) ^ K * t ^ (2 * K) := by
+            rw [mul_assoc, div_mul_cancel₀ _ h_pos_denom]
+      _ = 1 - (∑ k ∈ range K, (-t ^ 2) ^ k) * (1 + t ^ 2) := by
+            linarith [h_alg, h_pow_rel]
+      _ = (1 / (1 + t ^ 2) - ∑ k ∈ range K, (-t ^ 2) ^ k) * (1 + t ^ 2) := by
+            rw [sub_mul, one_div_mul_cancel h_pos_denom]
   have h_cont : Continuous (fun t : ℝ => (-1 : ℝ) ^ K * (t ^ (2 * K) / (1 + t ^ 2))) := by
     apply Continuous.mul continuous_const
     apply Continuous.div (continuous_pow (2 * K)) (continuous_const.add (continuous_pow 2))

@@ -22,3 +22,4 @@ abstract: >-
   Maschinengeprüfte, zirkelschlussfreie formale Verifikation der Quadratur des Kreises
   in Lean 4 (Mathlib) ohne benutzerdefinierte Axiome (ausschließlich Standard-Axiome
   propext, Classical.choice und Quot.sound).
+repository-code: "https://github.com"

@@ -157,8 +157,8 @@ lemma smallLoop_spec (m : ℕ) (hm : m ≠ 0) (n k : ℕ) (sgn : ℤ) (term : �
         have hc : (num : ℚ) * (((2 * k + 1 : ℕ) : ℚ) * (term : ℚ)) + (sgn : ℚ) * (den : ℚ) =
             (num : ℚ) * (((2 * k + 1 : ℕ) : ℚ) * (term : ℚ)) + (den : ℚ) * (sgn : ℚ) := by ring
         rw [div_add_div _ _ hden_q hmul_q, hc]
-      rw [h0]; congr 1
-      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [h0]
+      refine congrArg (fun s : ℚ => (num : ℚ) / (den : ℚ) + s) (Finset.sum_congr rfl fun j _ => ?_)
       have : k + (j + 1) = k + 1 + j := by omega
       rw [this, pow_succ, pow_succ]; push_cast; ring
 

@@ -152,11 +152,11 @@ lemma smallLoop_spec (m : ℕ) (hm : m ≠ 0) (n k : ℕ) (sgn : ℤ) (term : �
           (((2 * (k + 0) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ 0)) := by
         simp only [num', den', b, Nat.add_zero, pow_zero, mul_one, Int.cast_add, Int.cast_mul, Int.cast_natCast, Nat.cast_mul]
         have hden_q : (den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hden
-        have hk_q : ((2 * k + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-        have ht_q : (term : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hterm
-        have hmul_q : ((2 * k + 1 : ℕ) : ℚ) * (term : ℚ) ≠ 0 := mul_ne_zero hk_q ht_q
-        rw [div_add_div _ _ hden_q hmul_q, div_eq_div_iff (mul_ne_zero hden_q hmul_q) (mul_ne_zero hden_q hmul_q)]
-        ring
+        have hmul_q : ((2 * k + 1 : ℕ) : ℚ) * (term : ℚ) ≠ 0 :=
+          mul_ne_zero (Nat.cast_ne_zero.mpr (by omega)) (Nat.cast_ne_zero.mpr hterm)
+        rw [div_add_div _ _ hden_q hmul_q]
+        congr 1
+        exact mul_comm (sgn : ℚ) (den : ℚ)
       rw [h0]; congr 1
       refine Finset.sum_congr rfl fun j _ => ?_
       have : k + (j + 1) = k + 1 + j := by omega

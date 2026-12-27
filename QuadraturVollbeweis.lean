@@ -242,20 +242,20 @@ lemma piUpperMachin_eq_pair :
   field_simp [hd5_q, hd239_q]
   ring
 
-lemma eval_p1_lower : ∃ r, blockLoop (5 ^ 2) 10 720 0 1 5 0 1 = r := by
-  refine ⟨_, ?_⟩
+lemma eval_p1_lower : ∃ r, blockLoop 25 10 720 0 1 5 0 1 = r := by
+  refine ⟨?_, ?_⟩
   eval_blockLoop
 
-lemma eval_p2_lower : ∃ r, blockLoop (239 ^ 2) 15 141 0 1 239 0 1 = r := by
-  refine ⟨_, ?_⟩
+lemma eval_p2_lower : ∃ r, blockLoop 57121 15 141 0 1 239 0 1 = r := by
+  refine ⟨?_, ?_⟩
   eval_blockLoop
 
-lemma eval_p1_upper : ∃ r, blockLoop (5 ^ 2) 11 657 0 1 5 0 1 = r := by
-  refine ⟨_, ?_⟩
+lemma eval_p1_upper : ∃ r, blockLoop 25 11 657 0 1 5 0 1 = r := by
+  refine ⟨?_, ?_⟩
   eval_blockLoop
 
-lemma eval_p2_upper : ∃ r, blockLoop (239 ^ 2) 10 210 0 1 239 0 1 = r := by
-  refine ⟨_, ?_⟩
+lemma eval_p2_upper : ∃ r, blockLoop 57121 10 210 0 1 239 0 1 = r := by
+  refine ⟨?_, ?_⟩
   eval_blockLoop
 
 theorem check_int_lower :
@@ -279,7 +279,7 @@ theorem machin_unterhalb_pi_lower :
     dsimp [scale_pi_val]; positivity
   have h_dn : (0 : ℚ) < (piLowerPair.2 : ℚ) :=
     Nat.cast_pos.mpr (Nat.pos_of_ne_zero hden)
-  rw [div_lt_div_iff h_sc h_dn]
+  rw [div_lt_div_iff₀ h_sc h_dn]
   exact_mod_cast check_int_lower
 
 theorem machin_oberhalb_pi_upper :
@@ -291,7 +291,7 @@ theorem machin_oberhalb_pi_upper :
     dsimp [scale_pi_val]; positivity
   have h_dn : (0 : ℚ) < (piUpperPair.2 : ℚ) :=
     Nat.cast_pos.mpr (Nat.pos_of_ne_zero hden)
-  rw [div_lt_div_iff h_dn h_sc]
+  rw [div_lt_div_iff₀ h_dn h_sc]
   exact_mod_cast check_int_upper
 
 noncomputable def real_pi_ist_konstruktiv :

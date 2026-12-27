@@ -155,7 +155,9 @@ lemma smallLoop_spec (m : ℕ) (hm : m ≠ 0) (n k : ℕ) (sgn : ℤ) (term : �
         have hden_q : (den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hden
         have hk_q : ((2 * k + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
         have ht_q : (term : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hterm
-        field_simp [hden_q, hk_q, ht_q]
+        have hmul_q : ((2 * k + 1 : ℕ) : ℚ) * (term : ℚ) ≠ 0 := mul_ne_zero hk_q ht_q
+        rw [div_add_div _ _ hden_q hmul_q, div_eq_div_iff (mul_ne_zero hden_q hmul_q) (mul_ne_zero hden_q hmul_q)]
+        ring
       rw [h0]; congr 1
       refine Finset.sum_congr rfl fun j _ => ?_
       have : k + (j + 1) = k + 1 + j := by omega
@@ -237,43 +239,49 @@ def piLowerFixedInt : ℤ :=
   16 * (blockTreeFixed 25 10 10 720 0 1 5 0).2.2.2 - 4 * (blockTreeFixed 57121 15 10 141 0 1 239 0).2.2.2 - 12000
 
 def piUpperFixedInt : ℤ :=
-  16 * (blockTreeFixed 25 11 10 657 0 1 5 0).2.2.2 - 4 * (blockTreeFixed 57121 29 10 73 0 1 239 0).2.2.2 + 1000
+  16 * (blockTreeFixed 25 11 10 657 0 1 5 0).2.2.2 - 4 * (blockTreeFixed 57121 4 10 529 0 1 239 0).2.2.2 + 3000
 
 lemma piLowerFixed_le_machin : (piLowerFixedInt : ℚ) / (FScale : ℚ) ≤ piLowerMachin 3600 1057 := by
   have h5 := arctanInvPartialSum_fixed_bounds 5 10 720 (by decide)
   have h239 := arctanInvPartialSum_fixed_bounds 239 15 141 (by decide)
   dsimp only at h5 h239
   norm_num only [Nat.reducePow, Nat.reduceMul] at h5 h239
+  have hpos : (0 : ℚ) < 1 / (FScale : ℚ) := div_pos zero_lt_one FScale_pos
   dsimp [piLowerFixedInt, piLowerMachin, arctanInvLower, arctanInvUpper]
   norm_num only [Nat.reduceMul, Nat.reduceAdd]
   push_cast
   have hs : (16 * ((blockTreeFixed 25 10 10 720 0 1 5 0).2.2.2 : ℚ) -
       4 * ((blockTreeFixed 57121 15 10 141 0 1 239 0).2.2.2 : ℚ) - 12000) / (FScale : ℚ) =
       16 * (((blockTreeFixed 25 10 10 720 0 1 5 0).2.2.2 : ℚ) / (FScale : ℚ)) -
-      4 * (((blockTreeFixed 57121 15 10 141 0 1 239 0).2.2.2 : ℚ) / (FScale : ℚ)) - 12000 / (FScale : ℚ) := by ring
-  rw [hs]; linarith [h5.2, h239.1]
+      4 * (((blockTreeFixed 57121 15 10 141 0 1 239 0).2.2.2 : ℚ) / (FScale : ℚ)) - 12000 * (1 / (FScale : ℚ)) := by ring
+  have h239_lo : arctanInvPartialSum 239 2115 - 141 * (1 / (FScale : ℚ)) ≤
+      ((blockTreeFixed 57121 15 10 141 0 1 239 0).2.2.2 : ℚ) / (FScale : ℚ) := by
+    linarith [h239.1, show (141 : ℚ) / (FScale : ℚ) = 141 * (1 / (FScale : ℚ)) by ring]
+  rw [hs]; linarith [h5.2, h239_lo]
 
 lemma machin_le_piUpperFixed : piUpperMachin 3613 1058 ≤ (piUpperFixedInt : ℚ) / (FScale : ℚ) := by
   have h5 := arctanInvPartialSum_fixed_bounds 5 11 657 (by decide)
-  have h239 := arctanInvPartialSum_fixed_bounds 239 29 73 (by decide)
+  have h239 := arctanInvPartialSum_fixed_bounds 239 4 529 (by decide)
   dsimp only at h5 h239
   norm_num only [Nat.reducePow, Nat.reduceMul] at h5 h239
+  have hpos : (0 : ℚ) < 1 / (FScale : ℚ) := div_pos zero_lt_one FScale_pos
   dsimp [piUpperFixedInt, piUpperMachin, arctanInvLower, arctanInvUpper]
   norm_num only [Nat.reduceMul, Nat.reduceAdd]
   push_cast
   have hs : (16 * ((blockTreeFixed 25 11 10 657 0 1 5 0).2.2.2 : ℚ) -
-      4 * ((blockTreeFixed 57121 29 10 73 0 1 239 0).2.2.2 : ℚ) + 1000) / (FScale : ℚ) =
+      4 * ((blockTreeFixed 57121 4 10 529 0 1 239 0).2.2.2 : ℚ) + 3000) / (FScale : ℚ) =
       16 * (((blockTreeFixed 25 11 10 657 0 1 5 0).2.2.2 : ℚ) / (FScale : ℚ)) -
-      4 * (((blockTreeFixed 57121 29 10 73 0 1 239 0).2.2.2 : ℚ) / (FScale : ℚ)) + 1000 / (FScale : ℚ) := by ring
-  rw [hs]; linarith [h5.1, h239.2]
+      4 * (((blockTreeFixed 57121 4 10 529 0 1 239 0).2.2.2 : ℚ) / (FScale : ℚ)) + 3000 * (1 / (FScale : ℚ)) := by ring
+  have h5_lo : arctanInvPartialSum 5 7227 - 657 * (1 / (FScale : ℚ)) ≤
+      ((blockTreeFixed 25 11 10 657 0 1 5 0).2.2.2 : ℚ) / (FScale : ℚ) := by
+    linarith [h5.1, show (657 : ℚ) / (FScale : ℚ) = 657 * (1 / (FScale : ℚ)) by ring]
+  rw [hs]; linarith [h5_lo, h239.2]
 
 theorem check_int_lower_10020 : (pi_lo_num_val : ℤ) < piLowerFixedInt / ((10 ^ 30 : ℕ) : ℤ) := by decide
 theorem check_int_upper_10020 : piUpperFixedInt / ((10 ^ 30 : ℕ) : ℤ) + 1 ≤ (pi_hi_num_val : ℤ) := by decide
 
 lemma fscale_eq_scale_mul : (FScale : ℤ) = (scale_pi_val : ℤ) * ((10 ^ 30 : ℕ) : ℤ) := by
-  have h : FScale = scale_pi_val * 10 ^ 30 := by
-    rw [FScale_eq_pow]; dsimp [scale_pi_val]; rw [← pow_add]
-  exact_mod_cast h
+  exact_mod_cast (show FScale = scale_pi_val * 10 ^ 30 by rw [FScale_eq_pow]; dsimp [scale_pi_val]; rw [← pow_add])
 
 theorem machin_unterhalb_pi_lower : meinZertifikat.pi_lower < piLowerMachin 3600 1057 := by
   have hd : (0 : ℤ) < ((10 ^ 30 : ℕ) : ℤ) := by positivity
@@ -332,12 +340,3 @@ theorem real_pi_archimedische_spirale_hoehensatz (a : ℝ) (ha : a > 0) :
 #print axioms real_pi_archimedische_spirale_hoehensatz
 
 end QuadraturVollbeweis
-
-
-
-
-
-
-
-
-

@@ -76,37 +76,34 @@ lemma blockState_add (m2 bSize B1 B2 k : ℕ) (sgn : ℤ) (term : ℕ) (num : �
       let s := blockState m2 bSize B1 k sgn term num den
       blockState m2 bSize B2 s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2 := by
   induction B1 generalizing k sgn term num den with
-  | zero => rfl
+  | zero =>
+    simp [blockState]
   | succ B1 ih =>
     rw [Nat.succ_add]
     dsimp [blockState]
     exact ih _ _ _ _ _
 
-/-- Binäre Baum-Rekursion mit Stack-Tiefe O(log₂ B) ≤ 10 statt O(B) = 720 -/
-def blockTree (m2 bSize : ℕ) : ℕ → ℕ → ℤ → ℕ → ℤ → ℕ → ℕ × ℤ × ℕ × ℤ × ℕ
-  | 0, k, sgn, term, num, den => (k, sgn, term, num, den)
-  | 1, k, sgn, term, num, den => oneBlock m2 bSize k sgn term num den
-  | B + 2, k, sgn, term, num, den =>
-      let half := (B + 2) / 2
-      let s := blockTree m2 bSize half k sgn term num den
-      blockTree m2 bSize (B + 2 - half) s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2
-termination_by B => B
-decreasing_by
-  all_goals omega
+/-- Strukturelle Baum-Rekursion über die Baumtiefe `d` (ohne WellFounded.fix, 100 % Kernel-reduzierbar, Stack-Tiefe = 10) -/
+def blockTree (m2 bSize : ℕ) : ℕ → ℕ → ℕ → ℤ → ℕ → ℤ → ℕ → ℕ × ℤ × ℕ × ℤ × ℕ
+  | 0, B, k, sgn, term, num, den => blockState m2 bSize B k sgn term num den
+  | d + 1, B, k, sgn, term, num, den =>
+      if B ≤ 1 then
+        blockState m2 bSize B k sgn term num den
+      else
+        let half := B / 2
+        let s := blockTree m2 bSize d half k sgn term num den
+        blockTree m2 bSize d (B - half) s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2
 
-lemma blockTree_eq_blockState (m2 bSize B k : ℕ) (sgn : ℤ) (term : ℕ) (num : ℤ) (den : ℕ) :
-    blockTree m2 bSize B k sgn term num den = blockState m2 bSize B k sgn term num den := by
-  induction B using Nat.strong_induction_on generalizing k sgn term num den with
-  | h B ih =>
-    rcases B with _ | _ | B
-    · simp [blockTree, blockState]
-    · simp [blockTree, blockState]
-    · rw [blockTree]
-      set half := (B + 2) / 2
-      have h1 : half < B + 2 := by omega
-      have h2 : B + 2 - half < B + 2 := by omega
-      rw [ih half h1, ih (B + 2 - half) h2]
-      have hsplit : half + (B + 2 - half) = B + 2 := by omega
+lemma blockTree_eq_blockState (m2 bSize d B k : ℕ) (sgn : ℤ) (term : ℕ) (num : ℤ) (den : ℕ) :
+    blockTree m2 bSize d B k sgn term num den = blockState m2 bSize B k sgn term num den := by
+  induction d generalizing B k sgn term num den with
+  | zero => rfl
+  | succ d ih =>
+    dsimp [blockTree]
+    split_ifs with hB
+    · rfl
+    · rw [ih, ih]
+      have hsplit : B / 2 + (B - B / 2) = B := by omega
       conv_rhs => rw [← hsplit, blockState_add]
 
 lemma smallLoop_spec (m : ℕ) (hm : m ≠ 0) (n k : ℕ) (sgn : ℤ) (term : ℕ) (hterm : term ≠ 0)
@@ -189,7 +186,7 @@ lemma blockState_spec (m : ℕ) (hm : m ≠ 0) (bSize B k : ℕ) (sgn : ℤ) (te
     ring
 
 lemma arctanInvPartialSum_eq_blockTree (m bSize B : ℕ) (hm : m ≠ 0) :
-    let res := blockTree (m ^ 2) bSize B 0 1 m 0 1
+    let res := blockTree (m ^ 2) bSize 10 B 0 1 m 0 1
     arctanInvPartialSum m (B * bSize) = (res.2.2.2.1 : ℚ) / (res.2.2.2.2 : ℚ) ∧ res.2.2.2.2 ≠ 0 := by
   dsimp only
   rw [blockTree_eq_blockState]
@@ -204,14 +201,14 @@ lemma arctanInvPartialSum_eq_blockTree (m bSize B : ℕ) (hm : m ≠ 0) :
     ring
   rw [h_pow]
 def piLowerPair : ℤ × ℕ :=
-  let s1 := blockTree 25 10 720 0 1 5 0 1
-  let s2 := blockTree 57121 15 141 0 1 239 0 1
+  let s1 := blockTree 25 10 10 720 0 1 5 0 1
+  let s2 := blockTree 57121 15 10 141 0 1 239 0 1
   normPair (16 * s1.2.2.2.1 * (s2.2.2.2.2 : ℤ) - 4 * s2.2.2.2.1 * (s1.2.2.2.2 : ℤ),
             s1.2.2.2.2 * s2.2.2.2.2)
 
 def piUpperPair : ℤ × ℕ :=
-  let s1 := blockTree 25 11 657 0 1 5 0 1
-  let s2 := blockTree 57121 10 210 0 1 239 0 1
+  let s1 := blockTree 25 11 10 657 0 1 5 0 1
+  let s2 := blockTree 57121 10 10 210 0 1 239 0 1
   normPair (16 * s1.2.2.2.1 * (s2.2.2.2.2 : ℤ) - 4 * s2.2.2.2.1 * (s1.2.2.2.2 : ℤ),
             s1.2.2.2.2 * s2.2.2.2.2)
 
@@ -219,8 +216,8 @@ lemma piLowerMachin_eq_pair :
     piLowerMachin 3600 1057 = (piLowerPair.1 : ℚ) / (piLowerPair.2 : ℚ) ∧ piLowerPair.2 ≠ 0 := by
   have h5 := arctanInvPartialSum_eq_blockTree 5 10 720 (by decide)
   have h239 := arctanInvPartialSum_eq_blockTree 239 15 141 (by decide)
-  set s1 := blockTree 25 10 720 0 1 5 0 1
-  set s2 := blockTree 57121 15 141 0 1 239 0 1
+  set s1 := blockTree 25 10 10 720 0 1 5 0 1
+  set s2 := blockTree 57121 15 10 141 0 1 239 0 1
   have hd_prod : s1.2.2.2.2 * s2.2.2.2.2 ≠ 0 := Nat.mul_ne_zero h5.2 h239.2
   rcases normPair_rat (16 * s1.2.2.2.1 * (s2.2.2.2.2 : ℤ) - 4 * s2.2.2.2.1 * (s1.2.2.2.2 : ℤ),
                        s1.2.2.2.2 * s2.2.2.2.2) hd_prod with ⟨hn1, hn2⟩
@@ -244,8 +241,8 @@ lemma piUpperMachin_eq_pair :
     piUpperMachin 3613 1050 = (piUpperPair.1 : ℚ) / (piUpperPair.2 : ℚ) ∧ piUpperPair.2 ≠ 0 := by
   have h5 := arctanInvPartialSum_eq_blockTree 5 11 657 (by decide)
   have h239 := arctanInvPartialSum_eq_blockTree 239 10 210 (by decide)
-  set s1 := blockTree 25 11 657 0 1 5 0 1
-  set s2 := blockTree 57121 10 210 0 1 239 0 1
+  set s1 := blockTree 25 11 10 657 0 1 5 0 1
+  set s2 := blockTree 57121 10 10 210 0 1 239 0 1
   have hd_prod : s1.2.2.2.2 * s2.2.2.2.2 ≠ 0 := Nat.mul_ne_zero h5.2 h239.2
   rcases normPair_rat (16 * s1.2.2.2.1 * (s2.2.2.2.2 : ℤ) - 4 * s2.2.2.2.1 * (s1.2.2.2.2 : ℤ),
                        s1.2.2.2.2 * s2.2.2.2.2) hd_prod with ⟨hn1, hn2⟩

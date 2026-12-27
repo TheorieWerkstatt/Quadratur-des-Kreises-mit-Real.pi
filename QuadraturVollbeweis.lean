@@ -5,7 +5,7 @@ import MachinExakt
 /-
 Formale Verifikation der Quadratur des Kreises in Lean 4 (Modul 4: Vollbeweis ohne Axiome)
 Verbindet:
-  1. `Zertifikat.zertifikat_10000_stellen` (10.020-stelliges Zertifikat)
+  1. `QuadraturOhnePi.zertifikat_10000_stellen` (10.020-stelliges Zertifikat)
   2. `MachinExakt.pi_exact_interval_soundness` (zirkelschlussfreie Machin-Schranken für `Real.pi`)
   3. `QuadraturOhnePi` (761- und 10.000-Stellen-Sicherheitskorridore + Archimedische Spirale & Höhensatz)
 
@@ -25,35 +25,39 @@ set_option maxRecDepth 200000
 namespace QuadraturVollbeweis
 
 open QuadraturOhnePi
-open Zertifikat
 open MachinExakt
 
-def machinLoop (m2 : ℚ) : ℕ → ℕ → ℚ → ℚ → ℚ
-  | 0, _, _, acc => acc
-  | n + 1, k, sgn, term =>
+def machinLoop (m2 : ℚ) : ℕ → ℕ → ℚ → ℚ → ℚ → ℚ
+  | 0, _, _, _, acc => acc
+  | n + 1, k, sgn, term, acc =>
       let cur := sgn / (((2 * k + 1 : ℕ) : ℚ) * term)
-      machinLoop m2 n (k + 1) (-sgn) (term * m2) + cur
+      machinLoop m2 n (k + 1) (-sgn) (term * m2) (acc + cur)
 
-lemma machinLoop_eq_sum (m : ℕ) (n k : ℕ) (sgn term : ℚ) :
-    machinLoop ((m : ℚ) ^ 2) n k sgn term =
-      ∑ j ∈ Finset.range n,
+lemma machinLoop_eq_sum (m : ℕ) (n k : ℕ) (sgn term acc : ℚ) :
+    machinLoop ((m : ℚ) ^ 2) n k sgn term acc =
+      acc + ∑ j ∈ Finset.range n,
         (sgn * (-1 : ℚ) ^ j) / (((2 * (k + j) + 1 : ℕ) : ℚ) * (term * ((m : ℚ) ^ 2) ^ j)) := by
-  induction n generalizing k sgn term with
+  induction n generalizing k sgn term acc with
   | zero =>
     simp [machinLoop]
   | succ n ih =>
     rw [machinLoop, ih, Finset.sum_range_succ']
-    congr 1
-    · refine Finset.sum_congr rfl fun j _ => ?_
-      have h_pow : (((m : ℚ) ^ 2) ^ (j + 1)) = (m : ℚ) ^ 2 * ((m : ℚ) ^ 2) ^ j := pow_succ' _ _
+    have h_sum_eq :
+        (∑ j ∈ Finset.range n,
+          (-sgn * (-1 : ℚ) ^ j) / (((2 * (k + 1 + j) + 1 : ℕ) : ℚ) * (term * (m : ℚ) ^ 2 * ((m : ℚ) ^ 2) ^ j))) =
+        (∑ j ∈ Finset.range n,
+          (sgn * (-1 : ℚ) ^ (j + 1)) / (((2 * (k + (j + 1)) + 1 : ℕ) : ℚ) * (term * ((m : ℚ) ^ 2) ^ (j + 1)))) := by
+      refine Finset.sum_congr rfl fun j _ => ?_
       have h_idx : k + (j + 1) = k + 1 + j := by omega
-      rw [h_idx, h_pow, pow_succ', neg_one_mul]
+      rw [h_idx, pow_succ, pow_succ]
       ring
-    · simp
+    rw [h_sum_eq]
+    simp only [Nat.add_zero, pow_zero, mul_one]
+    ring
 
 lemma arctanInvPartialSum_eq_loop (m K : ℕ) :
-    arctanInvPartialSum m K = machinLoop ((m : ℚ) ^ 2) K 0 1 (m : ℚ) := by
-  rw [machinLoop_eq_sum]
+    arctanInvPartialSum m K = machinLoop ((m : ℚ) ^ 2) K 0 1 (m : ℚ) 0 := by
+  rw [machinLoop_eq_sum, zero_add]
   dsimp [arctanInvPartialSum]
   refine Finset.sum_congr rfl fun j _ => ?_
   have h_pow : (m : ℚ) ^ (2 * j + 1) = (m : ℚ) * ((m : ℚ) ^ 2) ^ j := by
@@ -61,10 +65,10 @@ lemma arctanInvPartialSum_eq_loop (m K : ℕ) :
   rw [zero_add, one_mul, h_pow]
 
 def piLowerFast (N1 N2 : ℕ) : ℚ :=
-  16 * machinLoop 25 (2 * N1) 0 1 5 - 4 * machinLoop (239 ^ 2) (2 * N2 + 1) 0 1 239
+  16 * machinLoop 25 (2 * N1) 0 1 5 0 - 4 * machinLoop (239 ^ 2) (2 * N2 + 1) 0 1 239 0
 
 def piUpperFast (N1 N2 : ℕ) : ℚ :=
-  16 * machinLoop 25 (2 * N1 + 1) 0 1 5 - 4 * machinLoop (239 ^ 2) (2 * N2) 0 1 239
+  16 * machinLoop 25 (2 * N1 + 1) 0 1 5 0 - 4 * machinLoop (239 ^ 2) (2 * N2) 0 1 239 0
 
 lemma piLowerMachin_eq_fast (N1 N2 : ℕ) :
     piLowerMachin N1 N2 = piLowerFast N1 N2 := by
@@ -130,5 +134,3 @@ theorem real_pi_archimedische_spirale_hoehensatz (a : ℝ) (ha : a > 0) :
 #print axioms real_pi_archimedische_spirale_hoehensatz
 
 end QuadraturVollbeweis
-
-

@@ -1,5 +1,5 @@
-import Mathlib.Basic.Real.Basic
-import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Data.Real.Basic
+import Mathlib.Data.Real.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith

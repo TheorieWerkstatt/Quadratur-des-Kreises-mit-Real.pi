@@ -104,7 +104,6 @@ lemma smallLoop_spec (m : ℕ) (hm : m ≠ 0) (n k : ℕ) (sgn : ℤ) (term : �
         have hk_q : ((2 * k + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
         have hterm_q : (term : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hterm
         field_simp [hden_q, hk_q, hterm_q]
-        ring
       have h_rest :
           (∑ j ∈ Finset.range n,
             (((-sgn : ℤ) : ℚ) * (-1 : ℚ) ^ j) / (((2 * (k + 1 + j) + 1 : ℕ) : ℚ) * (((term * m ^ 2 : ℕ) : ℚ) * ((m : ℚ) ^ 2) ^ j))) =
@@ -115,7 +114,8 @@ lemma smallLoop_spec (m : ℕ) (hm : m ≠ 0) (n k : ℕ) (sgn : ℤ) (term : �
         rw [h_idx, pow_succ, pow_succ]
         push_cast
         ring
-      rw [h_step, h_rest, add_assoc]
+      rw [h_step, h_rest]
+      ring
 
 lemma blockLoop_spec (m : ℕ) (hm : m ≠ 0) (bSize B k : ℕ) (sgn : ℤ) (term : ℕ) (hterm : term ≠ 0)
     (num : ℤ) (den : ℕ) (hden : den ≠ 0) :
@@ -157,6 +157,7 @@ lemma arctanInvPartialSum_eq_block (m bSize B : ℕ) (hm : m ≠ 0) :
   refine Finset.sum_congr rfl fun j _ => ?_
   have h_pow : (m : ℚ) ^ (2 * j + 1) = (m : ℚ) * ((m : ℚ) ^ 2) ^ j := by
     rw [pow_add, pow_one, pow_mul]
+    ring
   rw [h_pow]
 def piLowerPair : ℤ × ℕ :=
   let p1 := blockLoop (5 ^ 2) 80 90 0 1 5 0 1
@@ -172,11 +173,12 @@ lemma piLowerMachin_eq_pair :
     piLowerMachin 3600 1058 = (piLowerPair.1 : ℚ) / (piLowerPair.2 : ℚ) ∧ piLowerPair.2 ≠ 0 := by
   have h5 := arctanInvPartialSum_eq_block 5 80 90 (by decide)
   have h239 := arctanInvPartialSum_eq_block 239 73 29 (by decide)
-  dsimp [piLowerPair]
   set p1 := blockLoop (5 ^ 2) 80 90 0 1 5 0 1
   set p2 := blockLoop (239 ^ 2) 73 29 0 1 239 0 1
   have hd_prod : p1.2 * p2.2 ≠ 0 := Nat.mul_ne_zero h5.2 h239.2
   rcases normPair_rat (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2) hd_prod with ⟨hn1, hn2⟩
+  have h_pair_eq : piLowerPair = normPair (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2) := rfl
+  rw [h_pair_eq]
   refine ⟨?_, hn2⟩
   rw [hn1]
   dsimp [piLowerMachin, arctanInvLower, arctanInvUpper]
@@ -193,11 +195,12 @@ lemma piUpperMachin_eq_pair :
     piUpperMachin 3612 1050 = (piUpperPair.1 : ℚ) / (piUpperPair.2 : ℚ) ∧ piUpperPair.2 ≠ 0 := by
   have h5 := arctanInvPartialSum_eq_block 5 85 85 (by decide)
   have h239 := arctanInvPartialSum_eq_block 239 70 30 (by decide)
-  dsimp [piUpperPair]
   set p1 := blockLoop (5 ^ 2) 85 85 0 1 5 0 1
   set p2 := blockLoop (239 ^ 2) 70 30 0 1 239 0 1
   have hd_prod : p1.2 * p2.2 ≠ 0 := Nat.mul_ne_zero h5.2 h239.2
   rcases normPair_rat (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2) hd_prod with ⟨hn1, hn2⟩
+  have h_pair_eq : piUpperPair = normPair (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2) := rfl
+  rw [h_pair_eq]
   refine ⟨?_, hn2⟩
   rw [hn1]
   dsimp [piUpperMachin, arctanInvLower, arctanInvUpper]
@@ -212,13 +215,11 @@ lemma piUpperMachin_eq_pair :
 
 theorem check_int_lower :
     (pi_lo_num_val : ℤ) * (piLowerPair.2 : ℤ) < piLowerPair.1 * (scale_pi_val : ℤ) := by
-  dsimp [pi_lo_num_val, scale_pi_val, piLowerPair, blockLoop, smallLoop, normPair]
-  decide
+  norm_num [pi_lo_num_val, scale_pi_val, piLowerPair, blockLoop, smallLoop, normPair]
 
 theorem check_int_upper :
     piUpperPair.1 * (scale_pi_val : ℤ) < (pi_hi_num_val : ℤ) * (piUpperPair.2 : ℤ) := by
-  dsimp [pi_hi_num_val, scale_pi_val, piUpperPair, blockLoop, smallLoop, normPair]
-  decide
+  norm_num [pi_hi_num_val, scale_pi_val, piUpperPair, blockLoop, smallLoop, normPair]
 
 theorem machin_unterhalb_pi_lower :
     meinZertifikat.pi_lower < piLowerMachin 3600 1058 := by
@@ -287,4 +288,3 @@ theorem real_pi_archimedische_spirale_hoehensatz (a : ℝ) (ha : a > 0) :
 #print axioms real_pi_archimedische_spirale_hoehensatz
 
 end QuadraturVollbeweis
-

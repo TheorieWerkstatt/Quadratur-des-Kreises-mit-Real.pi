@@ -138,5 +138,7 @@ theorem real_pi_archimedische_spirale_hoehensatz (cert : QuadraturZertifikat)
 #print axioms real_pi_sicherheitskorridor_761
 #print axioms real_pi_sicherheitskorridor_10000
 #print axioms real_pi_archimedische_spirale_hoehensatz
+#check @zertifikat_10000_stellen
+
 
 end QuadraturVollbeweis

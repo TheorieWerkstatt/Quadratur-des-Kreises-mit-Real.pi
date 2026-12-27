@@ -159,6 +159,35 @@ lemma arctanInvPartialSum_eq_block (m bSize B : ℕ) (hm : m ≠ 0) :
     rw [pow_add, pow_one, pow_mul]
     ring
   rw [h_pow]
+lemma blockLoop_step (m2 bSize B k : ℕ) (sgn : ℤ) (term : ℕ) (num : ℤ) (den : ℕ)
+    (k' : ℕ) (sgn' : ℤ) (term' : ℕ) (num' : ℤ) (den' : ℕ)
+    (h : (let r := smallLoop m2 bSize k sgn term num den
+          let p := normPair (r.2.2.2.1, r.2.2.2.2)
+          (r.1, r.2.1, r.2.2.1, p.1, p.2)) = (k', sgn', term', num', den')) :
+    blockLoop m2 bSize (B + 1) k sgn term num den =
+      blockLoop m2 bSize B k' sgn' term' num' den' := by
+  dsimp [blockLoop]
+  have hk : (smallLoop m2 bSize k sgn term num den).1 = k' := congrArg Prod.fst h
+  have hs : (smallLoop m2 bSize k sgn term num den).2.1 = sgn' := congrArg (fun x => x.2.1) h
+  have ht : (smallLoop m2 bSize k sgn term num den).2.2.1 = term' := congrArg (fun x => x.2.2.1) h
+  have hn : (normPair ((smallLoop m2 bSize k sgn term num den).2.2.2.1,
+      (smallLoop m2 bSize k sgn term num den).2.2.2.2)).1 = num' := congrArg (fun x => x.2.2.2.1) h
+  have hd : (normPair ((smallLoop m2 bSize k sgn term num den).2.2.2.1,
+      (smallLoop m2 bSize k sgn term num den).2.2.2.2)).2 = den' := congrArg (fun x => x.2.2.2.2) h
+  rw [hk, hs, ht, hn, hd]
+
+elab "eval_blockLoop" : tactic => do
+  let mut steps := 0
+  while steps < 1000 do
+    steps := steps + 1
+    try
+      Lean.Elab.Tactic.evalTactic (← `(tactic|
+        rw [blockLoop_step (h := by norm_num [smallLoop, normPair])]
+      ))
+    catch _ =>
+      break
+  Lean.Elab.Tactic.evalTactic (← `(tactic| dsimp [blockLoop]))
+
 def piLowerPair : ℤ × ℕ :=
   let p1 := blockLoop (5 ^ 2) 10 720 0 1 5 0 1
   let p2 := blockLoop (239 ^ 2) 15 141 0 1 239 0 1
@@ -213,13 +242,33 @@ lemma piUpperMachin_eq_pair :
   field_simp [hd5_q, hd239_q]
   ring
 
+lemma eval_p1_lower : ∃ r, blockLoop (5 ^ 2) 10 720 0 1 5 0 1 = r := by
+  refine ⟨_, ?_⟩
+  eval_blockLoop
+
+lemma eval_p2_lower : ∃ r, blockLoop (239 ^ 2) 15 141 0 1 239 0 1 = r := by
+  refine ⟨_, ?_⟩
+  eval_blockLoop
+
+lemma eval_p1_upper : ∃ r, blockLoop (5 ^ 2) 11 657 0 1 5 0 1 = r := by
+  refine ⟨_, ?_⟩
+  eval_blockLoop
+
+lemma eval_p2_upper : ∃ r, blockLoop (239 ^ 2) 10 210 0 1 239 0 1 = r := by
+  refine ⟨_, ?_⟩
+  eval_blockLoop
+
 theorem check_int_lower :
     (pi_lo_num_val : ℤ) * (piLowerPair.2 : ℤ) < piLowerPair.1 * (scale_pi_val : ℤ) := by
-  norm_num [pi_lo_num_val, scale_pi_val, piLowerPair, blockLoop, smallLoop, normPair]
+  dsimp [piLowerPair]
+  rw [eval_p1_lower.choose_spec, eval_p2_lower.choose_spec]
+  norm_num [pi_lo_num_val, scale_pi_val, normPair]
 
 theorem check_int_upper :
     piUpperPair.1 * (scale_pi_val : ℤ) < (pi_hi_num_val : ℤ) * (piUpperPair.2 : ℤ) := by
-  norm_num [pi_hi_num_val, scale_pi_val, piUpperPair, blockLoop, smallLoop, normPair]
+  dsimp [piUpperPair]
+  rw [eval_p1_upper.choose_spec, eval_p2_upper.choose_spec]
+  norm_num [pi_hi_num_val, scale_pi_val, normPair]
 
 theorem machin_unterhalb_pi_lower :
     meinZertifikat.pi_lower < piLowerMachin 3600 1057 := by

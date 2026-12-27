@@ -22,18 +22,9 @@ jobs:
       - name: Generate high-precision certificate (Zertifikat.lean)
         run: python3 generate_cert.py
 
-      - name: Install elan & Lean toolchain
-        run: |
-          mkdir -p "$HOME/.elan/bin"
-          curl -fsSL https://github.com | tar -xz -C "$HOME/.elan/bin"
-          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
-          "$HOME/.elan/bin/elan" default "$(cat lean-toolchain)"
-          echo "$HOME/.elan/bin" >> $GITHUB_PATH
-
-      - name: Resolve Mathlib manifest & fetch cache
-        run: |
-          lake update
-          lake exe cache get
-
-      - name: Build and verify all Lean 4 proofs
-        run: lake build
+      - name: Install elan, update manifest & build Lean 4
+        uses: leanprover/lean-action@v1
+        with:
+          lake-update: true
+          use-github-cache: true
+          build-args: ""

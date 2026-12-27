@@ -9,14 +9,8 @@ import Mathlib.Tactic.NormNum
 
 /-
 Formale Verifikation der Quadratur des Kreises in Lean 4 (Modul 1: Geometrie & Zertifikat)
-Enthält:
-  1. Algebraische Kreisflächen-Identität & Kettenbruch-Sprunggarantie (22/7 -> 355/113)
-  2. Maschinengeprüfte Zertifikat-Schnittstelle (`QuadraturZertifikat` & `KonstruktivesPi`)
-  3. Bewiesene Flächen-Sicherheitskorridore für 761 und 10.000 Dezimalstellen
-  4. Exakte geometrische Konstruktion über die Archimedische Spirale und den Höhensatz des Euklid
-
 Autor:   Arton Duraku (ORCID: 0009-0005-8245-2848)
-Lizenz:  CC BY-NC 4.0 (https://creativecommons.org)
+Lizenz:  CC BY-NC 4.0
 Copyright (c) 2026 Arton Duraku
 -/
 
@@ -27,10 +21,6 @@ set_option maxRecDepth 200000
 namespace QuadraturOhnePi
 
 open Real
-
--- ============================================================================
--- TEIL 1: Algebraische Flächenidentität & Kettenbruch-Sprunggarantie
--- ============================================================================
 
 theorem kreisflaeche_quadrat_identitaet (d : ℝ) :
     d ^ 2 * ((25 * Real.pi) / 100) = Real.pi * (d / 2) ^ 2 := by
@@ -43,10 +33,6 @@ theorem kettenbruch_sprunggarantie_22_7_zu_355_113 :
     (25 * pi_approx_1 - 25 * pi_approx_2) = 25 / 791 := by
   intro pi_approx_1 pi_approx_2
   constructor <;> norm_num [pi_approx_1, pi_approx_2]
-
--- ============================================================================
--- TEIL 2: Zertifikat-Struktur & Konstruktive π-Schnittstelle (ohne Axiome)
--- ============================================================================
 
 structure QuadraturZertifikat where
   scale_pi : ℕ
@@ -90,11 +76,6 @@ lemma pi_lower_pos (cert : QuadraturZertifikat) : (0 : ℝ) < (cert.pi_lower : �
   dsimp [QuadraturZertifikat.pi_lower]
   push_cast
   exact div_pos h1 h2
-
--- ============================================================================
--- TEIL 3: Bewiesener Flächen-Sicherheitskorridor (761 Dezimalstellen)
--- ============================================================================
-
 theorem sicherheitskorridor_761_stellen_bewiesen
     {cert : QuadraturZertifikat} (pi_k : KonstruktivesPi cert) (d : ℝ) (hd : d ≠ 0) :
     let approx_area : ℝ := d ^ 2 * ((cert.prozent_761_rat : ℝ) / 100)
@@ -112,7 +93,7 @@ theorem sicherheitskorridor_761_stellen_bewiesen
       dsimp [QuadraturZertifikat.prozent_761_rat]
       push_cast
       field_simp
-      norm_num
+      ring
     have h_rhs : ((25 * cert.pi_lo_num : ℕ) : ℝ) / (10 : ℝ) ^ 10020 = 25 * (cert.pi_lower : ℝ) := by
       dsimp [QuadraturZertifikat.pi_lower]
       rw [cert.cert_scale_eq]
@@ -134,7 +115,7 @@ theorem sicherheitskorridor_761_stellen_bewiesen
       dsimp [QuadraturZertifikat.prozent_761_rat]
       push_cast
       field_simp
-      norm_num
+      ring
     rw [h_lhs, h_rhs] at h_div
     exact h_div
   have h_pi_low : 25 * (cert.pi_lower : ℝ) < 25 * pi_k.val := by linarith [pi_k.h_lower]
@@ -159,9 +140,6 @@ theorem sicherheitskorridor_761_stellen_bewiesen
         _ < (1 / ((10 : ℝ) ^ 761)) / 100 := div_lt_div_of_pos_right h3 (by norm_num)
         _ = 1 / (100 * (10 : ℝ) ^ 761) := by ring
   exact mul_lt_mul_of_pos_left h_kern hd2
--- ============================================================================
--- TEIL 4: Bewiesener Flächen-Sicherheitskorridor (10.000 Dezimalstellen)
--- ============================================================================
 
 theorem sicherheitskorridor_10000_stellen_bewiesen
     {cert : QuadraturZertifikat} (pi_k : KonstruktivesPi cert) (d : ℝ) (hd : d ≠ 0) :
@@ -180,7 +158,7 @@ theorem sicherheitskorridor_10000_stellen_bewiesen
       dsimp [QuadraturZertifikat.prozent_10k_rat]
       push_cast
       field_simp
-      norm_num
+      ring
     have h_rhs : ((25 * cert.pi_lo_num : ℕ) : ℝ) / (10 : ℝ) ^ 10020 = 25 * (cert.pi_lower : ℝ) := by
       dsimp [QuadraturZertifikat.pi_lower]
       rw [cert.cert_scale_eq]
@@ -202,7 +180,7 @@ theorem sicherheitskorridor_10000_stellen_bewiesen
       dsimp [QuadraturZertifikat.prozent_10k_rat]
       push_cast
       field_simp
-      norm_num
+      ring
     rw [h_lhs, h_rhs] at h_div
     exact h_div
   have h_pi_low : 25 * (cert.pi_lower : ℝ) < 25 * pi_k.val := by linarith [pi_k.h_lower]
@@ -227,10 +205,6 @@ theorem sicherheitskorridor_10000_stellen_bewiesen
         _ < (1 / ((10 : ℝ) ^ 10000)) / 100 := div_lt_div_of_pos_right h3 (by norm_num)
         _ = 1 / (100 * (10 : ℝ) ^ 10000) := by ring
   exact mul_lt_mul_of_pos_left h_kern hd2
-
--- ============================================================================
--- TEIL 5: Exakte Konstruktion über Archimedische Spirale & Höhensatz des Euklid
--- ============================================================================
 
 theorem archimedische_spirale_hoehensatz_quadratur
     {cert : QuadraturZertifikat} (pi_k : KonstruktivesPi cert) (a : ℝ) (ha : a > 0) :

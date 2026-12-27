@@ -1,0 +1,20 @@
+name = "quadratur_des_kreises"
+version = "1.0.0"
+defaultTargets = ["QuadraturOhnePi", "MachinExakt", "Zertifikat", "QuadraturVollbeweis"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com"
+rev = "v4.38.0-rc2"
+
+[[lean_lib]]
+name = "QuadraturOhnePi"
+
+[[lean_lib]]
+name = "MachinExakt"
+
+[[lean_lib]]
+name = "Zertifikat"
+
+[[lean_lib]]
+name = "QuadraturVollbeweis"

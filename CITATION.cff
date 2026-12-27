@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: "Formale Verifikation der Quadratur des Kreises in Lean 4"
+message: "Wenn Sie diese formale Verifikation oder den dazugehörigen Code verwenden, zitieren Sie diese Arbeit bitte wie folgt:"
+type: software
+authors:
+  - given-names: "Arton"
+    family-names: "Duraku"
+    orcid: "https://orcid.org"
+version: "1.0.0"
+date-released: "2026-12-27"
+license: "CC-BY-NC-4.0"
+license-url: "https://creativecommons.org"
+keywords:
+  - "Lean 4"
+  - "Mathlib"
+  - "Formal Verification"
+  - "Squaring the Circle"
+  - "Quadratur des Kreises"
+  - "Machin's Formula"
+  - "Archimedean Spiral"
+abstract: >-
+  Maschinengeprüfte, zirkelschlussfreie formale Verifikation der Quadratur des Kreises
+  in Lean 4 (Mathlib) ohne benutzerdefinierte Axiome (ausschließlich Standard-Axiome
+  propext, Classical.choice und Quot.sound).

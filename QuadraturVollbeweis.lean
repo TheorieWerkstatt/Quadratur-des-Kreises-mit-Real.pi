@@ -160,21 +160,21 @@ lemma arctanInvPartialSum_eq_block (m bSize B : ℕ) (hm : m ≠ 0) :
     ring
   rw [h_pow]
 def piLowerPair : ℤ × ℕ :=
-  let p1 := blockLoop (5 ^ 2) 80 90 0 1 5 0 1
-  let p2 := blockLoop (239 ^ 2) 73 29 0 1 239 0 1
+  let p1 := blockLoop (5 ^ 2) 10 720 0 1 5 0 1
+  let p2 := blockLoop (239 ^ 2) 15 141 0 1 239 0 1
   normPair (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2)
 
 def piUpperPair : ℤ × ℕ :=
-  let p1 := blockLoop (5 ^ 2) 85 85 0 1 5 0 1
-  let p2 := blockLoop (239 ^ 2) 70 30 0 1 239 0 1
+  let p1 := blockLoop (5 ^ 2) 11 657 0 1 5 0 1
+  let p2 := blockLoop (239 ^ 2) 10 210 0 1 239 0 1
   normPair (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2)
 
 lemma piLowerMachin_eq_pair :
-    piLowerMachin 3600 1058 = (piLowerPair.1 : ℚ) / (piLowerPair.2 : ℚ) ∧ piLowerPair.2 ≠ 0 := by
-  have h5 := arctanInvPartialSum_eq_block 5 80 90 (by decide)
-  have h239 := arctanInvPartialSum_eq_block 239 73 29 (by decide)
-  set p1 := blockLoop (5 ^ 2) 80 90 0 1 5 0 1
-  set p2 := blockLoop (239 ^ 2) 73 29 0 1 239 0 1
+    piLowerMachin 3600 1057 = (piLowerPair.1 : ℚ) / (piLowerPair.2 : ℚ) ∧ piLowerPair.2 ≠ 0 := by
+  have h5 := arctanInvPartialSum_eq_block 5 10 720 (by decide)
+  have h239 := arctanInvPartialSum_eq_block 239 15 141 (by decide)
+  set p1 := blockLoop (5 ^ 2) 10 720 0 1 5 0 1
+  set p2 := blockLoop (239 ^ 2) 15 141 0 1 239 0 1
   have hd_prod : p1.2 * p2.2 ≠ 0 := Nat.mul_ne_zero h5.2 h239.2
   rcases normPair_rat (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2) hd_prod with ⟨hn1, hn2⟩
   have h_pair_eq : piLowerPair = normPair (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2) := rfl
@@ -183,7 +183,7 @@ lemma piLowerMachin_eq_pair :
   rw [hn1]
   dsimp [piLowerMachin, arctanInvLower, arctanInvUpper]
   have h5' : arctanInvPartialSum 5 (2 * 3600) = (p1.1 : ℚ) / (p1.2 : ℚ) := h5.1
-  have h239' : arctanInvPartialSum 239 (2 * 1058 + 1) = (p2.1 : ℚ) / (p2.2 : ℚ) := h239.1
+  have h239' : arctanInvPartialSum 239 (2 * 1057 + 1) = (p2.1 : ℚ) / (p2.2 : ℚ) := h239.1
   rw [h5', h239']
   have hd5_q : (p1.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h5.2
   have hd239_q : (p2.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h239.2
@@ -192,11 +192,11 @@ lemma piLowerMachin_eq_pair :
   ring
 
 lemma piUpperMachin_eq_pair :
-    piUpperMachin 3612 1050 = (piUpperPair.1 : ℚ) / (piUpperPair.2 : ℚ) ∧ piUpperPair.2 ≠ 0 := by
-  have h5 := arctanInvPartialSum_eq_block 5 85 85 (by decide)
-  have h239 := arctanInvPartialSum_eq_block 239 70 30 (by decide)
-  set p1 := blockLoop (5 ^ 2) 85 85 0 1 5 0 1
-  set p2 := blockLoop (239 ^ 2) 70 30 0 1 239 0 1
+    piUpperMachin 3613 1050 = (piUpperPair.1 : ℚ) / (piUpperPair.2 : ℚ) ∧ piUpperPair.2 ≠ 0 := by
+  have h5 := arctanInvPartialSum_eq_block 5 11 657 (by decide)
+  have h239 := arctanInvPartialSum_eq_block 239 10 210 (by decide)
+  set p1 := blockLoop (5 ^ 2) 11 657 0 1 5 0 1
+  set p2 := blockLoop (239 ^ 2) 10 210 0 1 239 0 1
   have hd_prod : p1.2 * p2.2 ≠ 0 := Nat.mul_ne_zero h5.2 h239.2
   rcases normPair_rat (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2) hd_prod with ⟨hn1, hn2⟩
   have h_pair_eq : piUpperPair = normPair (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2) := rfl
@@ -204,7 +204,7 @@ lemma piUpperMachin_eq_pair :
   refine ⟨?_, hn2⟩
   rw [hn1]
   dsimp [piUpperMachin, arctanInvLower, arctanInvUpper]
-  have h5' : arctanInvPartialSum 5 (2 * 3612 + 1) = (p1.1 : ℚ) / (p1.2 : ℚ) := h5.1
+  have h5' : arctanInvPartialSum 5 (2 * 3613 + 1) = (p1.1 : ℚ) / (p1.2 : ℚ) := h5.1
   have h239' : arctanInvPartialSum 239 (2 * 1050) = (p2.1 : ℚ) / (p2.2 : ℚ) := h239.1
   rw [h5', h239']
   have hd5_q : (p1.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h5.2
@@ -222,7 +222,7 @@ theorem check_int_upper :
   norm_num [pi_hi_num_val, scale_pi_val, piUpperPair, blockLoop, smallLoop, normPair]
 
 theorem machin_unterhalb_pi_lower :
-    meinZertifikat.pi_lower < piLowerMachin 3600 1058 := by
+    meinZertifikat.pi_lower < piLowerMachin 3600 1057 := by
   rcases piLowerMachin_eq_pair with ⟨heq, hden⟩
   rw [heq]
   dsimp [meinZertifikat, QuadraturZertifikat.pi_lower]
@@ -234,7 +234,7 @@ theorem machin_unterhalb_pi_lower :
   exact_mod_cast check_int_lower
 
 theorem machin_oberhalb_pi_upper :
-    piUpperMachin 3612 1050 < meinZertifikat.pi_upper := by
+    piUpperMachin 3613 1050 < meinZertifikat.pi_upper := by
   rcases piUpperMachin_eq_pair with ⟨heq, hden⟩
   rw [heq]
   dsimp [meinZertifikat, QuadraturZertifikat.pi_upper]
@@ -249,15 +249,15 @@ noncomputable def real_pi_ist_konstruktiv :
     KonstruktivesPi meinZertifikat where
   val := Real.pi
   h_lower := by
-    have h1 : (meinZertifikat.pi_lower : ℝ) < (piLowerMachin 3600 1058 : ℝ) := by
+    have h1 : (meinZertifikat.pi_lower : ℝ) < (piLowerMachin 3600 1057 : ℝ) := by
       exact_mod_cast machin_unterhalb_pi_lower
-    have h2 : (piLowerMachin 3600 1058 : ℝ) < Real.pi :=
-      (pi_exact_interval_soundness 3600 1058).1
+    have h2 : (piLowerMachin 3600 1057 : ℝ) < Real.pi :=
+      (pi_exact_interval_soundness 3600 1057).1
     exact lt_trans h1 h2
   h_upper := by
-    have h1 : Real.pi < (piUpperMachin 3612 1050 : ℝ) :=
-      (pi_exact_interval_soundness 3612 1050).2
-    have h2 : (piUpperMachin 3612 1050 : ℝ) < (meinZertifikat.pi_upper : ℝ) := by
+    have h1 : Real.pi < (piUpperMachin 3613 1050 : ℝ) :=
+      (pi_exact_interval_soundness 3613 1050).2
+    have h2 : (piUpperMachin 3613 1050 : ℝ) < (meinZertifikat.pi_upper : ℝ) := by
       exact_mod_cast machin_oberhalb_pi_upper
     exact lt_trans h1 h2
 

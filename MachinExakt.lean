@@ -9,12 +9,8 @@ import Mathlib.Tactic.NormNum
 
 /-
 Formale Verifikation der Quadratur des Kreises in Lean 4 (Modul 2: Zirkelschlussfreie Pi-Schranken)
-Beweist über Machins Identität (4 * arctan(1/5) - arctan(1/239) = pi/4) und die
-exakte Integral-Restgliedformel ohne jedes Axiom garantierte untere und obere
-rationale Schranken für `Real.pi`.
-
 Autor:   Arton Duraku (ORCID: 0009-0005-8245-2848)
-Lizenz:  CC BY-NC 4.0 (https://creativecommons.org)
+Lizenz:  CC BY-NC 4.0
 Copyright (c) 2026 Arton Duraku
 -/
 
@@ -79,15 +75,15 @@ lemma arctan_sub_partial_sum_integral (x : ℝ) (K : ℕ) :
             _ = (-1 : ℝ) ^ k * t ^ (2 * k) := by rw [← pow_mul]
             _ = ((-1 : ℝ) ^ k * ((2 * k + 1 : ℝ) * t ^ (2 * k))) / (2 * k + 1 : ℝ) := by
                   field_simp [hk_ne]
-      exact HasDerivAt.fun_sum h_each
+                  ring
+      simpa using HasDerivAt.sum h_each
     convert h_atan.sub h_sum using 1
     have h_pos_denom : (1 : ℝ) + t ^ 2 ≠ 0 := ne_of_gt (add_pos_of_pos_of_nonneg zero_lt_one (sq_nonneg t))
     have h_alg := geom_alt_identity t K
     have h_pow_rel : (-t ^ 2) ^ K = (-1 : ℝ) ^ K * t ^ (2 * K) := by
       rw [neg_eq_neg_one_mul, mul_pow, ← pow_mul]
-    rw [div_sub, mul_comm (1 + t ^ 2), h_alg, h_pow_rel]
-    · ring
-    · exact h_pos_denom
+    field_simp [h_pos_denom]
+    linear_combination -h_alg + h_pow_rel
   have h_cont : Continuous (fun t : ℝ => (-1 : ℝ) ^ K * (t ^ (2 * K) / (1 + t ^ 2))) := by
     apply Continuous.mul continuous_const
     apply Continuous.div (continuous_pow (2 * K)) (continuous_const.add (continuous_pow 2))

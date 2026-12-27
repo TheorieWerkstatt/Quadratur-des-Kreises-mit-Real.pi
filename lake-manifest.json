@@ -1,0 +1,20 @@
+{
+  "version": "1.1.0",
+  "packagesDir": ".lake/packages",
+  "packages": [
+    {
+      "url": "https://github.com",
+      "type": "git",
+      "subDir": null,
+      "scope": "leanprover-community",
+      "rev": "v4.14.0",
+      "name": "mathlib",
+      "manifestFile": "lake-manifest.json",
+      "inputRev": "v4.14.0",
+      "inherited": false,
+      "configFile": "lakefile.lean"
+    }
+  ],
+  "name": "quadratur_des_kreises",
+  "lakeDir": ".lake"
+}

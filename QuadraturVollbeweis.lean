@@ -154,7 +154,9 @@ lemma smallLoop_spec (m : ℕ) (hm : m ≠ 0) (n k : ℕ) (sgn : ℤ) (term : �
         have hden_q : (den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hden
         have hmul_q : ((2 * k + 1 : ℕ) : ℚ) * (term : ℚ) ≠ 0 :=
           mul_ne_zero (Nat.cast_ne_zero.mpr (by omega)) (Nat.cast_ne_zero.mpr hterm)
-        rw [div_add_div _ _ hden_q hmul_q, mul_comm (sgn : ℚ) (den : ℚ)]
+        have hc : (num : ℚ) * (((2 * k + 1 : ℕ) : ℚ) * (term : ℚ)) + (sgn : ℚ) * (den : ℚ) =
+            (num : ℚ) * (((2 * k + 1 : ℕ) : ℚ) * (term : ℚ)) + (den : ℚ) * (sgn : ℚ) := by ring
+        rw [div_add_div _ _ hden_q hmul_q, hc]
       rw [h0]; congr 1
       refine Finset.sum_congr rfl fun j _ => ?_
       have : k + (j + 1) = k + 1 + j := by omega

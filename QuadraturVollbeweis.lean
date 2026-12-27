@@ -150,8 +150,12 @@ lemma smallLoop_spec (m : ℕ) (hm : m ≠ 0) (n k : ℕ) (sgn : ℤ) (term : �
       have h0 : (num' : ℚ) / (den' : ℚ) =
           (num : ℚ) / (den : ℚ) + ((sgn : ℚ) * (-1 : ℚ) ^ 0) /
           (((2 * (k + 0) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ 0)) := by
-        dsimp [num', den', b]; simp only [Nat.add_zero, pow_zero, mul_one]; push_cast
-        field_simp [Nat.cast_ne_zero.mpr hden, Nat.cast_ne_zero.mpr (show 2 * k + 1 ≠ 0 by omega), Nat.cast_ne_zero.mpr hterm]
+        dsimp [num', den', b]
+        simp only [Nat.add_zero, pow_zero, mul_one, Int.cast_add, Int.cast_mul, Int.cast_natCast, Nat.cast_mul]
+        have hden_q : (den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hden
+        have hk_q : ((2 * k + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+        have ht_q : (term : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hterm
+        field_simp [hden_q, hk_q, ht_q]
       rw [h0]; congr 1
       refine Finset.sum_congr rfl fun j _ => ?_
       have : k + (j + 1) = k + 1 + j := by omega
@@ -169,7 +173,7 @@ lemma int_ediv_bounds (a : ℤ) (b : ℕ) (hb : 0 < b) :
     exact_mod_cast h2
   refine ⟨?_, ?_⟩
   · rw [sub_lt_iff_lt_add, div_lt_iff₀ hbq]; linarith
-  · exact (div_le_iff₀ hbq).mpr h1q
+  · exact (le_div_iff₀ hbq).mpr h1q
 
 lemma blockStateFixed_bounds (m : ℕ) (hm : m ≠ 0) (bSize B k : ℕ) (sgn : ℤ) (term : ℕ) (hterm : term ≠ 0) (acc : ℤ) :
     let res := blockStateFixed (m ^ 2) bSize B k sgn term acc
@@ -195,9 +199,9 @@ lemma blockStateFixed_bounds (m : ℕ) (hm : m ≠ 0) (bSize B k : ℕ) (sgn : �
       push_cast at h1
       have h2 : ((r.2.2.2.1 : ℚ) / (r.2.2.2.2 : ℚ) - 1 / (FScale : ℚ)) * (FScale : ℚ) ≤ (delta : ℚ) := by
         calc ((r.2.2.2.1 : ℚ) / (r.2.2.2.2 : ℚ) - 1 / (FScale : ℚ)) * (FScale : ℚ)
-          _ = (r.2.2.2.1 : ℚ) * (FScale : ℚ) / (r.2.2.2.2 : ℚ) - 1 := by field_simp [ne_of_gt hfp]
+          _ = (r.2.2.2.1 : ℚ) * (FScale : ℚ) / (r.2.2.2.2 : ℚ) - 1 := by field_simp [ne_of_gt hfp]; ring
           _ ≤ (delta : ℚ) := le_of_lt h1
-      exact (div_le_iff₀ hfp).mpr h2
+      exact (le_div_iff₀ hfp).mpr h2
     have hdhi : (delta : ℚ) / (FScale : ℚ) ≤ (r.2.2.2.1 : ℚ) / (r.2.2.2.2 : ℚ) := by
       have h1 : (delta : ℚ) ≤ ((r.2.2.2.1 * (FScale : ℤ) : ℤ) : ℚ) / (r.2.2.2.2 : ℚ) := hd_hi
       push_cast at h1
@@ -233,30 +237,34 @@ def piLowerFixedInt : ℤ :=
   16 * (blockTreeFixed 25 10 10 720 0 1 5 0).2.2.2 - 4 * (blockTreeFixed 57121 15 10 141 0 1 239 0).2.2.2 - 12000
 
 def piUpperFixedInt : ℤ :=
-  16 * (blockTreeFixed 25 11 10 657 0 1 5 0).2.2.2 - 4 * (blockTreeFixed 57121 10 10 210 0 1 239 0).2.2.2 + 1000
+  16 * (blockTreeFixed 25 11 10 657 0 1 5 0).2.2.2 - 4 * (blockTreeFixed 57121 29 10 73 0 1 239 0).2.2.2 + 1000
 
 lemma piLowerFixed_le_machin : (piLowerFixedInt : ℚ) / (FScale : ℚ) ≤ piLowerMachin 3600 1057 := by
   have h5 := arctanInvPartialSum_fixed_bounds 5 10 720 (by decide)
   have h239 := arctanInvPartialSum_fixed_bounds 239 15 141 (by decide)
   dsimp only at h5 h239
   norm_num only [Nat.reducePow, Nat.reduceMul] at h5 h239
-  dsimp [piLowerFixedInt, piLowerMachin, arctanInvLower, arctanInvUpper]; push_cast
+  dsimp [piLowerFixedInt, piLowerMachin, arctanInvLower, arctanInvUpper]
+  norm_num only [Nat.reduceMul, Nat.reduceAdd]
+  push_cast
   have hs : (16 * ((blockTreeFixed 25 10 10 720 0 1 5 0).2.2.2 : ℚ) -
       4 * ((blockTreeFixed 57121 15 10 141 0 1 239 0).2.2.2 : ℚ) - 12000) / (FScale : ℚ) =
       16 * (((blockTreeFixed 25 10 10 720 0 1 5 0).2.2.2 : ℚ) / (FScale : ℚ)) -
       4 * (((blockTreeFixed 57121 15 10 141 0 1 239 0).2.2.2 : ℚ) / (FScale : ℚ)) - 12000 / (FScale : ℚ) := by ring
   rw [hs]; linarith [h5.2, h239.1]
 
-lemma machin_le_piUpperFixed : piUpperMachin 3613 1050 ≤ (piUpperFixedInt : ℚ) / (FScale : ℚ) := by
+lemma machin_le_piUpperFixed : piUpperMachin 3613 1058 ≤ (piUpperFixedInt : ℚ) / (FScale : ℚ) := by
   have h5 := arctanInvPartialSum_fixed_bounds 5 11 657 (by decide)
-  have h239 := arctanInvPartialSum_fixed_bounds 239 10 210 (by decide)
+  have h239 := arctanInvPartialSum_fixed_bounds 239 29 73 (by decide)
   dsimp only at h5 h239
   norm_num only [Nat.reducePow, Nat.reduceMul] at h5 h239
-  dsimp [piUpperFixedInt, piUpperMachin, arctanInvLower, arctanInvUpper]; push_cast
+  dsimp [piUpperFixedInt, piUpperMachin, arctanInvLower, arctanInvUpper]
+  norm_num only [Nat.reduceMul, Nat.reduceAdd]
+  push_cast
   have hs : (16 * ((blockTreeFixed 25 11 10 657 0 1 5 0).2.2.2 : ℚ) -
-      4 * ((blockTreeFixed 57121 10 10 210 0 1 239 0).2.2.2 : ℚ) + 1000) / (FScale : ℚ) =
+      4 * ((blockTreeFixed 57121 29 10 73 0 1 239 0).2.2.2 : ℚ) + 1000) / (FScale : ℚ) =
       16 * (((blockTreeFixed 25 11 10 657 0 1 5 0).2.2.2 : ℚ) / (FScale : ℚ)) -
-      4 * (((blockTreeFixed 57121 10 10 210 0 1 239 0).2.2.2 : ℚ) / (FScale : ℚ)) + 1000 / (FScale : ℚ) := by ring
+      4 * (((blockTreeFixed 57121 29 10 73 0 1 239 0).2.2.2 : ℚ) / (FScale : ℚ)) + 1000 / (FScale : ℚ) := by ring
   rw [hs]; linarith [h5.1, h239.2]
 
 theorem check_int_lower_10020 : (pi_lo_num_val : ℤ) < piLowerFixedInt / ((10 ^ 30 : ℕ) : ℤ) := by decide
@@ -279,7 +287,7 @@ theorem machin_unterhalb_pi_lower : meinZertifikat.pi_lower < piLowerMachin 3600
     rw [div_lt_div_iff₀ (by exact_mod_cast hsc) FScale_pos]; exact_mod_cast hint
   exact lt_of_lt_of_le h1 piLowerFixed_le_machin
 
-theorem machin_oberhalb_pi_upper : piUpperMachin 3613 1050 < meinZertifikat.pi_upper := by
+theorem machin_oberhalb_pi_upper : piUpperMachin 3613 1058 < meinZertifikat.pi_upper := by
   have hd : (0 : ℤ) < ((10 ^ 30 : ℕ) : ℤ) := by positivity
   have hsc : (0 : ℤ) < scale_pi_val := by dsimp [scale_pi_val]; positivity
   have hlt : piUpperFixedInt < (piUpperFixedInt / ((10 ^ 30 : ℕ) : ℤ) + 1) * ((10 ^ 30 : ℕ) : ℤ) := by
@@ -295,7 +303,7 @@ theorem machin_oberhalb_pi_upper : piUpperMachin 3613 1050 < meinZertifikat.pi_u
 noncomputable def real_pi_ist_konstruktiv : KonstruktivesPi meinZertifikat where
   val := Real.pi
   h_lower := lt_trans (by exact_mod_cast machin_unterhalb_pi_lower) (pi_exact_interval_soundness 3600 1057).1
-  h_upper := lt_trans (pi_exact_interval_soundness 3613 1050).2 (by exact_mod_cast machin_oberhalb_pi_upper)
+  h_upper := lt_trans (pi_exact_interval_soundness 3613 1058).2 (by exact_mod_cast machin_oberhalb_pi_upper)
 
 theorem real_pi_sicherheitskorridor_761 (d : ℝ) (hd : d ≠ 0) :
     let approx_area : ℝ := d ^ 2 * ((meinZertifikat.prozent_761_rat : ℝ) / 100)
@@ -324,6 +332,9 @@ theorem real_pi_archimedische_spirale_hoehensatz (a : ℝ) (ha : a > 0) :
 #print axioms real_pi_archimedische_spirale_hoehensatz
 
 end QuadraturVollbeweis
+
+
+
 
 
 

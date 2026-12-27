@@ -29,11 +29,49 @@ open QuadraturOhnePi
 open MachinExakt
 open ZertifikatDaten
 
-/-- Festkomma-Skalierung mit 10^10050 (30 Stellen Puffer über dem 10.020-stelligen Zertifikat) -/
-def FScale : ℕ := 10 ^ 10050
+/-- Schnelle binäre 10er-Potenz über Tiefe `d` (Rekursionstiefe O(log₂ e) ≤ 14 statt O(e) = 10050!) -/
+def fastPow10Aux : ℕ → ℕ → ℕ
+  | 0, _ => 1
+  | d + 1, e =>
+      if e = 0 then 1
+      else
+        let half := fastPow10Aux d (e / 2)
+        let sq := half * half
+        if e % 2 = 0 then sq else 10 * sq
+
+lemma fastPow10Aux_eq (d e : ℕ) (he : e < 2 ^ d) : fastPow10Aux d e = 10 ^ e := by
+  induction d generalizing e with
+  | zero =>
+    have : e = 0 := by omega
+    subst this; rfl
+  | succ d ih =>
+    dsimp [fastPow10Aux]
+    split_ifs with h0 hmod
+    · subst h0; rfl
+    · have hlt : e / 2 < 2 ^ d := by
+        rw [pow_succ'] at he; omega
+      rw [ih (e / 2) hlt, ← pow_add]
+      congr 1; omega
+    · have hlt : e / 2 < 2 ^ d := by
+        rw [pow_succ'] at he; omega
+      rw [ih (e / 2) hlt, ← pow_succ', ← pow_add]
+      congr 1; omega
+
+def fastPow10 (e : ℕ) : ℕ := fastPow10Aux 15 e
+
+lemma fastPow10_eq_10050 : fastPow10 10050 = 10 ^ 10050 :=
+  fastPow10Aux_eq 15 10050 (by decide)
+
+lemma fastPow10_eq_10020 : fastPow10 10020 = 10 ^ 10020 :=
+  fastPow10Aux_eq 15 10020 (by decide)
+
+/-- Festkomma-Skalierung mit fastPow10 10050 (vermeidet O(10050) C-Stack-Tiefe von Nat.pow!) -/
+def FScale : ℕ := fastPow10 10050
+
+lemma FScale_eq_pow : FScale = 10 ^ 10050 := fastPow10_eq_10050
 
 lemma FScale_pos : (0 : ℚ) < (FScale : ℚ) := by
-  dsimp [FScale]; positivity
+  rw [FScale_eq_pow]; positivity
 
 /-- Exakter innerer Schleifenschritt für 10 bzw. 15 Terme (nur ~100-stellige Zahlen!) -/
 def smallLoop (m2 : ℕ) : ℕ → ℕ → ℤ → ℕ → ℤ → ℕ → ℕ × ℤ × ℕ × ℤ × ℕ
@@ -65,7 +103,7 @@ lemma blockStateFixed_add (m2 bSize B1 B2 k : ℕ) (sgn : ℤ) (term : ℕ) (acc
     dsimp [blockStateFixed]
     exact ih _ _ _ _
 
-/-- Binärer Baum der Tiefe 10 über Festkommazahlen (konstant 10.050 Stellen, kein GCD, C-Stack-Tiefe 10) -/
+/-- Binärer Baum der Tiefe 10 über Festkommazahlen (konstant 10.050 Stellen, C-Stack-Tiefe 10) -/
 def blockTreeFixed (m2 bSize : ℕ) : ℕ → ℕ → ℕ → ℤ → ℕ → ℤ → ℕ × ℤ × ℕ × ℤ
   | 0, B, k, sgn, term, acc => blockStateFixed m2 bSize B k sgn term acc
   | d + 1, B, k, sgn, term, acc =>
@@ -316,12 +354,13 @@ lemma machin_le_piUpperFixed :
       arctanInvPartialSum 239 (2 * 1050) := h239.2
   linarith
 
+/-- Verwendet fastPow10 10020 statt scale_pi_val (= 10^10020), damit Nat.pow nie den Stack sprengt! -/
 theorem check_int_lower :
-    (pi_lo_num_val : ℤ) * (FScale : ℤ) < piLowerFixedInt * (scale_pi_val : ℤ) := by
+    (pi_lo_num_val : ℤ) * (FScale : ℤ) < piLowerFixedInt * ((fastPow10 10020 : ℕ) : ℤ) := by
   decide
 
 theorem check_int_upper :
-    piUpperFixedInt * (scale_pi_val : ℤ) < (pi_hi_num_val : ℤ) * (FScale : ℤ) := by
+    piUpperFixedInt * ((fastPow10 10020 : ℕ) : ℤ) < (pi_hi_num_val : ℤ) * (FScale : ℤ) := by
   decide
 
 theorem machin_unterhalb_pi_lower :
@@ -332,7 +371,13 @@ theorem machin_unterhalb_pi_lower :
   have h1 : meinZertifikat.pi_lower < (piLowerFixedInt : ℚ) / (FScale : ℚ) := by
     dsimp [meinZertifikat, QuadraturZertifikat.pi_lower]
     rw [div_lt_div_iff₀ h_sc h_fp]
-    exact_mod_cast check_int_lower
+    have h_sc_eq : (scale_pi_val : ℤ) = ((fastPow10 10020 : ℕ) : ℤ) := by
+      dsimp [scale_pi_val]
+      rw [fastPow10_eq_10020]
+    have h_int : (pi_lo_num_val : ℤ) * (FScale : ℤ) < piLowerFixedInt * (scale_pi_val : ℤ) := by
+      rw [h_sc_eq]
+      exact check_int_lower
+    exact_mod_cast h_int
   exact lt_of_lt_of_le h1 piLowerFixed_le_machin
 
 theorem machin_oberhalb_pi_upper :
@@ -343,7 +388,13 @@ theorem machin_oberhalb_pi_upper :
   have h1 : (piUpperFixedInt : ℚ) / (FScale : ℚ) < meinZertifikat.pi_upper := by
     dsimp [meinZertifikat, QuadraturZertifikat.pi_upper]
     rw [div_lt_div_iff₀ h_fp h_sc]
-    exact_mod_cast check_int_upper
+    have h_sc_eq : (scale_pi_val : ℤ) = ((fastPow10 10020 : ℕ) : ℤ) := by
+      dsimp [scale_pi_val]
+      rw [fastPow10_eq_10020]
+    have h_int : piUpperFixedInt * (scale_pi_val : ℤ) < (pi_hi_num_val : ℤ) * (FScale : ℤ) := by
+      rw [h_sc_eq]
+      exact check_int_upper
+    exact_mod_cast h_int
   exact lt_of_le_of_lt machin_le_piUpperFixed h1
 
 noncomputable def real_pi_ist_konstruktiv :

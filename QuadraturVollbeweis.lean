@@ -5,7 +5,7 @@ import MachinExakt
 /-
 Formale Verifikation der Quadratur des Kreises in Lean 4 (Modul 4: Vollbeweis ohne Axiome)
 Verbindet:
-  1. `QuadraturOhnePi.zertifikat_10000_stellen` (10.020-stelliges Zertifikat)
+  1. `zertifikat_10000_stellen` (10.020-stelliges Zertifikat)
   2. `MachinExakt.pi_exact_interval_soundness` (zirkelschlussfreie Machin-Schranken für `Real.pi`)
   3. `QuadraturOhnePi` (761- und 10.000-Stellen-Sicherheitskorridore + Archimedische Spirale & Höhensatz)
 
@@ -62,6 +62,7 @@ lemma arctanInvPartialSum_eq_loop (m K : ℕ) :
   refine Finset.sum_congr rfl fun j _ => ?_
   have h_pow : (m : ℚ) ^ (2 * j + 1) = (m : ℚ) * ((m : ℚ) ^ 2) ^ j := by
     rw [pow_add, pow_one, pow_mul]
+    ring
   rw [zero_add, one_mul, h_pow]
 
 def piLowerFast (N1 N2 : ℕ) : ℚ :=
@@ -82,12 +83,12 @@ lemma piUpperMachin_eq_fast (N1 N2 : ℕ) :
   rw [arctanInvPartialSum_eq_loop 5, arctanInvPartialSum_eq_loop 239]
   norm_num
 theorem machin_unterhalb_pi_lower :
-    zertifikat_10000_stellen.pi_lower < piLowerMachin 3580 1055 := by
+    QuadraturZertifikat.pi_lower zertifikat_10000_stellen < piLowerMachin 3580 1055 := by
   rw [piLowerMachin_eq_fast]
   decide
 
 theorem machin_oberhalb_pi_upper :
-    piUpperMachin 3580 1055 < zertifikat_10000_stellen.pi_upper := by
+    piUpperMachin 3580 1055 < QuadraturZertifikat.pi_upper zertifikat_10000_stellen := by
   rw [piUpperMachin_eq_fast]
   decide
 
@@ -95,7 +96,7 @@ noncomputable def real_pi_ist_konstruktiv :
     KonstruktivesPi zertifikat_10000_stellen where
   val := Real.pi
   h_lower := by
-    have h1 : (zertifikat_10000_stellen.pi_lower : ℝ) < (piLowerMachin 3580 1055 : ℝ) := by
+    have h1 : (QuadraturZertifikat.pi_lower zertifikat_10000_stellen : ℝ) < (piLowerMachin 3580 1055 : ℝ) := by
       exact_mod_cast machin_unterhalb_pi_lower
     have h2 : (piLowerMachin 3580 1055 : ℝ) < Real.pi :=
       (pi_exact_interval_soundness 3580 1055).1
@@ -103,19 +104,19 @@ noncomputable def real_pi_ist_konstruktiv :
   h_upper := by
     have h1 : Real.pi < (piUpperMachin 3580 1055 : ℝ) :=
       (pi_exact_interval_soundness 3580 1055).2
-    have h2 : (piUpperMachin 3580 1055 : ℝ) < (zertifikat_10000_stellen.pi_upper : ℝ) := by
+    have h2 : (piUpperMachin 3580 1055 : ℝ) < (QuadraturZertifikat.pi_upper zertifikat_10000_stellen : ℝ) := by
       exact_mod_cast machin_oberhalb_pi_upper
     exact lt_trans h1 h2
 
 theorem real_pi_sicherheitskorridor_761 (d : ℝ) (hd : d ≠ 0) :
-    let approx_area : ℝ := d ^ 2 * ((zertifikat_10000_stellen.prozent_761_rat : ℝ) / 100)
+    let approx_area : ℝ := d ^ 2 * ((QuadraturZertifikat.prozent_761_rat zertifikat_10000_stellen : ℝ) / 100)
     let true_area   : ℝ := Real.pi * (d / 2) ^ 2
 
     |true_area - approx_area| < d ^ 2 * (1 / (100 * (10 : ℝ) ^ 761)) :=
   sicherheitskorridor_761_stellen_bewiesen real_pi_ist_konstruktiv d hd
 
 theorem real_pi_sicherheitskorridor_10000 (d : ℝ) (hd : d ≠ 0) :
-    let approx_area : ℝ := d ^ 2 * ((zertifikat_10000_stellen.prozent_10k_rat : ℝ) / 100)
+    let approx_area : ℝ := d ^ 2 * ((QuadraturZertifikat.prozent_10k_rat zertifikat_10000_stellen : ℝ) / 100)
     let true_area   : ℝ := Real.pi * (d / 2) ^ 2
 
     |true_area - approx_area| < d ^ 2 * (1 / (100 * (10 : ℝ) ^ 10000)) :=

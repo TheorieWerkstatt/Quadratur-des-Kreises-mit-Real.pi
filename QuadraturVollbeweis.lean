@@ -60,12 +60,54 @@ def smallLoop (m2 : ℕ) : ℕ → ℕ → ℤ → ℕ → ℤ → ℕ → ℕ �
       let b := (2 * k + 1) * term
       smallLoop m2 n (k + 1) (-sgn) (term * m2) (num * (b : ℤ) + sgn * (den : ℤ)) (den * b)
 
-def blockLoop (m2 bSize : ℕ) : ℕ → ℕ → ℤ → ℕ → ℤ → ℕ → ℤ × ℕ
-  | 0, _, _, _, num, den => (num, den)
+def oneBlock (m2 bSize k : ℕ) (sgn : ℤ) (term : ℕ) (num : ℤ) (den : ℕ) : ℕ × ℤ × ℕ × ℤ × ℕ :=
+  let r := smallLoop m2 bSize k sgn term num den
+  let p := normPair (r.2.2.2.1, r.2.2.2.2)
+  (r.1, r.2.1, r.2.2.1, p.1, p.2)
+
+def blockState (m2 bSize : ℕ) : ℕ → ℕ → ℤ → ℕ → ℤ → ℕ → ℕ × ℤ × ℕ × ℤ × ℕ
+  | 0, k, sgn, term, num, den => (k, sgn, term, num, den)
   | B + 1, k, sgn, term, num, den =>
-      let r := smallLoop m2 bSize k sgn term num den
-      let p := normPair (r.2.2.2.1, r.2.2.2.2)
-      blockLoop m2 bSize B r.1 r.2.1 r.2.2.1 p.1 p.2
+      let s := oneBlock m2 bSize k sgn term num den
+      blockState m2 bSize B s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2
+
+lemma blockState_add (m2 bSize B1 B2 k : ℕ) (sgn : ℤ) (term : ℕ) (num : ℤ) (den : ℕ) :
+    blockState m2 bSize (B1 + B2) k sgn term num den =
+      let s := blockState m2 bSize B1 k sgn term num den
+      blockState m2 bSize B2 s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2 := by
+  induction B1 generalizing k sgn term num den with
+  | zero => rfl
+  | succ B1 ih =>
+    rw [Nat.succ_add]
+    dsimp [blockState]
+    exact ih _ _ _ _ _
+
+/-- Binäre Baum-Rekursion mit Stack-Tiefe O(log₂ B) ≤ 10 statt O(B) = 720 -/
+def blockTree (m2 bSize : ℕ) : ℕ → ℕ → ℤ → ℕ → ℤ → ℕ → ℕ × ℤ × ℕ × ℤ × ℕ
+  | 0, k, sgn, term, num, den => (k, sgn, term, num, den)
+  | 1, k, sgn, term, num, den => oneBlock m2 bSize k sgn term num den
+  | B + 2, k, sgn, term, num, den =>
+      let half := (B + 2) / 2
+      let s := blockTree m2 bSize half k sgn term num den
+      blockTree m2 bSize (B + 2 - half) s.1 s.2.1 s.2.2.1 s.2.2.2.1 s.2.2.2.2
+termination_by B => B
+decreasing_by
+  all_goals omega
+
+lemma blockTree_eq_blockState (m2 bSize B k : ℕ) (sgn : ℤ) (term : ℕ) (num : ℤ) (den : ℕ) :
+    blockTree m2 bSize B k sgn term num den = blockState m2 bSize B k sgn term num den := by
+  induction B using Nat.strong_induction_on generalizing k sgn term num den with
+  | h B ih =>
+    rcases B with _ | _ | B
+    · simp [blockTree, blockState]
+    · simp [blockTree, blockState]
+    · rw [blockTree]
+      set half := (B + 2) / 2
+      have h1 : half < B + 2 := by omega
+      have h2 : B + 2 - half < B + 2 := by omega
+      rw [ih half h1, ih (B + 2 - half) h2]
+      have hsplit : half + (B + 2 - half) = B + 2 := by omega
+      conv_rhs => rw [← hsplit, blockState_add]
 
 lemma smallLoop_spec (m : ℕ) (hm : m ≠ 0) (n k : ℕ) (sgn : ℤ) (term : ℕ) (hterm : term ≠ 0)
     (num : ℤ) (den : ℕ) (hden : den ≠ 0) :
@@ -117,18 +159,18 @@ lemma smallLoop_spec (m : ℕ) (hm : m ≠ 0) (n k : ℕ) (sgn : ℤ) (term : �
       rw [h_step, h_rest]
       ring
 
-lemma blockLoop_spec (m : ℕ) (hm : m ≠ 0) (bSize B k : ℕ) (sgn : ℤ) (term : ℕ) (hterm : term ≠ 0)
+lemma blockState_spec (m : ℕ) (hm : m ≠ 0) (bSize B k : ℕ) (sgn : ℤ) (term : ℕ) (hterm : term ≠ 0)
     (num : ℤ) (den : ℕ) (hden : den ≠ 0) :
-    let res := blockLoop (m ^ 2) bSize B k sgn term num den
-    (res.1 : ℚ) / (res.2 : ℚ) =
+    let res := blockState (m ^ 2) bSize B k sgn term num den
+    (res.2.2.2.1 : ℚ) / (res.2.2.2.2 : ℚ) =
       (num : ℚ) / (den : ℚ) + ∑ j ∈ Finset.range (B * bSize),
         ((sgn : ℚ) * (-1 : ℚ) ^ j) / (((2 * (k + j) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ j)) ∧
-    res.2 ≠ 0 := by
+    res.2.2.2.2 ≠ 0 := by
   induction B generalizing k sgn term num den with
   | zero =>
-    simp [blockLoop, hden]
+    simp [blockState, hden]
   | succ B ih =>
-    dsimp [blockLoop]
+    dsimp [blockState, oneBlock]
     rcases smallLoop_spec m hm bSize k sgn term hterm num den hden with ⟨hk, hsgn, htm, htm_ne, hdn_ne, hsum⟩
     set r := smallLoop (m ^ 2) bSize k sgn term num den
     rcases normPair_rat (r.2.2.2.1, r.2.2.2.2) hdn_ne with ⟨hnp_rat, hnp_den⟩
@@ -146,10 +188,12 @@ lemma blockLoop_spec (m : ℕ) (hm : m ≠ 0) (bSize B k : ℕ) (sgn : ℤ) (ter
     push_cast
     ring
 
-lemma arctanInvPartialSum_eq_block (m bSize B : ℕ) (hm : m ≠ 0) :
-    let res := blockLoop (m ^ 2) bSize B 0 1 m 0 1
-    arctanInvPartialSum m (B * bSize) = (res.1 : ℚ) / (res.2 : ℚ) ∧ res.2 ≠ 0 := by
-  rcases blockLoop_spec m hm bSize B 0 1 m hm 0 1 one_ne_zero with ⟨h1, h2⟩
+lemma arctanInvPartialSum_eq_blockTree (m bSize B : ℕ) (hm : m ≠ 0) :
+    let res := blockTree (m ^ 2) bSize B 0 1 m 0 1
+    arctanInvPartialSum m (B * bSize) = (res.2.2.2.1 : ℚ) / (res.2.2.2.2 : ℚ) ∧ res.2.2.2.2 ≠ 0 := by
+  dsimp only
+  rw [blockTree_eq_blockState]
+  rcases blockState_spec m hm bSize B 0 1 m hm 0 1 one_ne_zero with ⟨h1, h2⟩
   refine ⟨?_, h2⟩
   rw [h1]
   simp only [Int.cast_zero, Nat.cast_one, zero_div, zero_add, Int.cast_one, one_mul]
@@ -160,55 +204,63 @@ lemma arctanInvPartialSum_eq_block (m bSize B : ℕ) (hm : m ≠ 0) :
     ring
   rw [h_pow]
 def piLowerPair : ℤ × ℕ :=
-  let p1 := blockLoop 25 10 720 0 1 5 0 1
-  let p2 := blockLoop 57121 15 141 0 1 239 0 1
-  normPair (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2)
+  let s1 := blockTree 25 10 720 0 1 5 0 1
+  let s2 := blockTree 57121 15 141 0 1 239 0 1
+  normPair (16 * s1.2.2.2.1 * (s2.2.2.2.2 : ℤ) - 4 * s2.2.2.2.1 * (s1.2.2.2.2 : ℤ),
+            s1.2.2.2.2 * s2.2.2.2.2)
 
 def piUpperPair : ℤ × ℕ :=
-  let p1 := blockLoop 25 11 657 0 1 5 0 1
-  let p2 := blockLoop 57121 10 210 0 1 239 0 1
-  normPair (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2)
+  let s1 := blockTree 25 11 657 0 1 5 0 1
+  let s2 := blockTree 57121 10 210 0 1 239 0 1
+  normPair (16 * s1.2.2.2.1 * (s2.2.2.2.2 : ℤ) - 4 * s2.2.2.2.1 * (s1.2.2.2.2 : ℤ),
+            s1.2.2.2.2 * s2.2.2.2.2)
 
 lemma piLowerMachin_eq_pair :
     piLowerMachin 3600 1057 = (piLowerPair.1 : ℚ) / (piLowerPair.2 : ℚ) ∧ piLowerPair.2 ≠ 0 := by
-  have h5 := arctanInvPartialSum_eq_block 5 10 720 (by decide)
-  have h239 := arctanInvPartialSum_eq_block 239 15 141 (by decide)
-  set p1 := blockLoop 25 10 720 0 1 5 0 1
-  set p2 := blockLoop 57121 15 141 0 1 239 0 1
-  have hd_prod : p1.2 * p2.2 ≠ 0 := Nat.mul_ne_zero h5.2 h239.2
-  rcases normPair_rat (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2) hd_prod with ⟨hn1, hn2⟩
-  have h_pair_eq : piLowerPair = normPair (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2) := rfl
+  have h5 := arctanInvPartialSum_eq_blockTree 5 10 720 (by decide)
+  have h239 := arctanInvPartialSum_eq_blockTree 239 15 141 (by decide)
+  set s1 := blockTree 25 10 720 0 1 5 0 1
+  set s2 := blockTree 57121 15 141 0 1 239 0 1
+  have hd_prod : s1.2.2.2.2 * s2.2.2.2.2 ≠ 0 := Nat.mul_ne_zero h5.2 h239.2
+  rcases normPair_rat (16 * s1.2.2.2.1 * (s2.2.2.2.2 : ℤ) - 4 * s2.2.2.2.1 * (s1.2.2.2.2 : ℤ),
+                       s1.2.2.2.2 * s2.2.2.2.2) hd_prod with ⟨hn1, hn2⟩
+  have h_pair_eq : piLowerPair =
+      normPair (16 * s1.2.2.2.1 * (s2.2.2.2.2 : ℤ) - 4 * s2.2.2.2.1 * (s1.2.2.2.2 : ℤ),
+                s1.2.2.2.2 * s2.2.2.2.2) := rfl
   rw [h_pair_eq]
   refine ⟨?_, hn2⟩
   rw [hn1]
   dsimp [piLowerMachin, arctanInvLower, arctanInvUpper]
-  have h5' : arctanInvPartialSum 5 (2 * 3600) = (p1.1 : ℚ) / (p1.2 : ℚ) := h5.1
-  have h239' : arctanInvPartialSum 239 (2 * 1057 + 1) = (p2.1 : ℚ) / (p2.2 : ℚ) := h239.1
+  have h5' : arctanInvPartialSum 5 (2 * 3600) = (s1.2.2.2.1 : ℚ) / (s1.2.2.2.2 : ℚ) := h5.1
+  have h239' : arctanInvPartialSum 239 (2 * 1057 + 1) = (s2.2.2.2.1 : ℚ) / (s2.2.2.2.2 : ℚ) := h239.1
   rw [h5', h239']
-  have hd5_q : (p1.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h5.2
-  have hd239_q : (p2.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h239.2
+  have hd5_q : (s1.2.2.2.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h5.2
+  have hd239_q : (s2.2.2.2.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h239.2
   push_cast
   field_simp [hd5_q, hd239_q]
   ring
 
 lemma piUpperMachin_eq_pair :
     piUpperMachin 3613 1050 = (piUpperPair.1 : ℚ) / (piUpperPair.2 : ℚ) ∧ piUpperPair.2 ≠ 0 := by
-  have h5 := arctanInvPartialSum_eq_block 5 11 657 (by decide)
-  have h239 := arctanInvPartialSum_eq_block 239 10 210 (by decide)
-  set p1 := blockLoop 25 11 657 0 1 5 0 1
-  set p2 := blockLoop 57121 10 210 0 1 239 0 1
-  have hd_prod : p1.2 * p2.2 ≠ 0 := Nat.mul_ne_zero h5.2 h239.2
-  rcases normPair_rat (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2) hd_prod with ⟨hn1, hn2⟩
-  have h_pair_eq : piUpperPair = normPair (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2) := rfl
+  have h5 := arctanInvPartialSum_eq_blockTree 5 11 657 (by decide)
+  have h239 := arctanInvPartialSum_eq_blockTree 239 10 210 (by decide)
+  set s1 := blockTree 25 11 657 0 1 5 0 1
+  set s2 := blockTree 57121 10 210 0 1 239 0 1
+  have hd_prod : s1.2.2.2.2 * s2.2.2.2.2 ≠ 0 := Nat.mul_ne_zero h5.2 h239.2
+  rcases normPair_rat (16 * s1.2.2.2.1 * (s2.2.2.2.2 : ℤ) - 4 * s2.2.2.2.1 * (s1.2.2.2.2 : ℤ),
+                       s1.2.2.2.2 * s2.2.2.2.2) hd_prod with ⟨hn1, hn2⟩
+  have h_pair_eq : piUpperPair =
+      normPair (16 * s1.2.2.2.1 * (s2.2.2.2.2 : ℤ) - 4 * s2.2.2.2.1 * (s1.2.2.2.2 : ℤ),
+                s1.2.2.2.2 * s2.2.2.2.2) := rfl
   rw [h_pair_eq]
   refine ⟨?_, hn2⟩
   rw [hn1]
   dsimp [piUpperMachin, arctanInvLower, arctanInvUpper]
-  have h5' : arctanInvPartialSum 5 (2 * 3613 + 1) = (p1.1 : ℚ) / (p1.2 : ℚ) := h5.1
-  have h239' : arctanInvPartialSum 239 (2 * 1050) = (p2.1 : ℚ) / (p2.2 : ℚ) := h239.1
+  have h5' : arctanInvPartialSum 5 (2 * 3613 + 1) = (s1.2.2.2.1 : ℚ) / (s1.2.2.2.2 : ℚ) := h5.1
+  have h239' : arctanInvPartialSum 239 (2 * 1050) = (s2.2.2.2.1 : ℚ) / (s2.2.2.2.2 : ℚ) := h239.1
   rw [h5', h239']
-  have hd5_q : (p1.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h5.2
-  have hd239_q : (p2.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h239.2
+  have hd5_q : (s1.2.2.2.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h5.2
+  have hd239_q : (s2.2.2.2.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h239.2
   push_cast
   field_simp [hd5_q, hd239_q]
   ring

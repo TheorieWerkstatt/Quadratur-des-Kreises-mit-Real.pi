@@ -50,80 +50,106 @@ lemma normPair_rat (p : ℤ × ℕ) (hp : p.2 ≠ 0) :
       intro h0
       have hmul := Nat.div_mul_cancel hd2
       rw [h0, zero_mul] at hmul
-      exact hp hmul
+      exact hp hmul.symm
     refine ⟨?_, hden_ne⟩
     rw [hq1, hq2, div_div_div_cancel_right₀ hg_ne]
 
-def machinPairLoop (m2 : ℕ) : ℕ → ℕ → ℤ → ℕ → ℤ → ℕ → ℤ × ℕ
-  | 0, _, _, _, num, den => (num, den)
+def smallLoop (m2 : ℕ) : ℕ → ℕ → ℤ → ℕ → ℤ → ℕ → ℕ × ℤ × ℕ × ℤ × ℕ
+  | 0, k, sgn, term, num, den => (k, sgn, term, num, den)
   | n + 1, k, sgn, term, num, den =>
       let b := (2 * k + 1) * term
-      let num' := num * (b : ℤ) + sgn * (den : ℤ)
-      let den' := den * b
-      let p := if k % 64 == 63 then normPair (num', den') else (num', den')
-      machinPairLoop m2 n (k + 1) (-sgn) (term * m2) p.1 p.2
+      smallLoop m2 n (k + 1) (-sgn) (term * m2) (num * (b : ℤ) + sgn * (den : ℤ)) (den * b)
 
-lemma machinPairLoop_eq_sum (m : ℕ) (hm : m ≠ 0) (n k : ℕ) (sgn : ℤ) (term : ℕ) (hterm : term ≠ 0)
+def blockLoop (m2 bSize : ℕ) : ℕ → ℕ → ℤ → ℕ → ℤ → ℕ → ℤ × ℕ
+  | 0, _, _, _, num, den => (num, den)
+  | B + 1, k, sgn, term, num, den =>
+      let r := smallLoop m2 bSize k sgn term num den
+      let p := normPair (r.2.2.2.1, r.2.2.2.2)
+      blockLoop m2 bSize B r.1 r.2.1 r.2.2.1 p.1 p.2
+
+lemma smallLoop_spec (m : ℕ) (hm : m ≠ 0) (n k : ℕ) (sgn : ℤ) (term : ℕ) (hterm : term ≠ 0)
     (num : ℤ) (den : ℕ) (hden : den ≠ 0) :
-    let res := machinPairLoop (m ^ 2) n k sgn term num den
-    (res.1 : ℚ) / (res.2 : ℚ) =
+    let r := smallLoop (m ^ 2) n k sgn term num den
+    r.1 = k + n ∧
+    r.2.1 = sgn * (-1) ^ n ∧
+    r.2.2.1 = term * (m ^ 2) ^ n ∧
+    r.2.2.1 ≠ 0 ∧
+    r.2.2.2.2 ≠ 0 ∧
+    (r.2.2.2.1 : ℚ) / (r.2.2.2.2 : ℚ) =
       (num : ℚ) / (den : ℚ) + ∑ j ∈ Finset.range n,
-        ((sgn : ℚ) * (-1 : ℚ) ^ j) / (((2 * (k + j) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ j)) ∧
-    res.2 ≠ 0 := by
+        ((sgn : ℚ) * (-1 : ℚ) ^ j) / (((2 * (k + j) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ j)) := by
   induction n generalizing k sgn term num den with
   | zero =>
-    simp [machinPairLoop, hden]
+    simp [smallLoop, hterm, hden]
   | succ n ih =>
-    dsimp [machinPairLoop]
+    dsimp [smallLoop]
     set b : ℕ := (2 * k + 1) * term
     have hb : b ≠ 0 := Nat.mul_ne_zero (by omega) hterm
     set num' : ℤ := num * (b : ℤ) + sgn * (den : ℤ)
     set den' : ℕ := den * b
     have hden' : den' ≠ 0 := Nat.mul_ne_zero hden hb
-    have hp_eq :
-        (((if k % 64 == 63 then normPair (num', den') else (num', den')).1 : ℚ) /
-         ((if k % 64 == 63 then normPair (num', den') else (num', den')).2 : ℚ) =
-         (num : ℚ) / (den : ℚ) + (sgn : ℚ) / (((2 * k + 1 : ℕ) : ℚ) * (term : ℚ))) ∧
-        (if k % 64 == 63 then normPair (num', den') else (num', den')).2 ≠ 0 := by
-      have h_raw : (num' : ℚ) / (den' : ℚ) = (num : ℚ) / (den : ℚ) + (sgn : ℚ) / (((2 * k + 1 : ℕ) : ℚ) * (term : ℚ)) := by
+    have hterm' : term * m ^ 2 ≠ 0 := Nat.mul_ne_zero hterm (pow_ne_zero 2 hm)
+    rcases ih (k + 1) (-sgn) (term * m ^ 2) hterm' num' den' hden' with ⟨hk, hsgn, htm, htm_ne, hdn_ne, hsum⟩
+    refine ⟨?_, ?_, ?_, htm_ne, hdn_ne, ?_⟩
+    · omega
+    · rw [hsgn, pow_succ]; ring
+    · rw [htm, pow_succ]; ring
+    · rw [hsum, Finset.sum_range_succ']
+      have h_step : (num' : ℚ) / (den' : ℚ) =
+          (num : ℚ) / (den : ℚ) + ((sgn : ℚ) * (-1 : ℚ) ^ 0) / (((2 * (k + 0) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ 0)) := by
         dsimp [num', den', b]
+        simp only [Nat.add_zero, pow_zero, mul_one]
         push_cast
         have hden_q : (den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hden
         have hk_q : ((2 * k + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
         have hterm_q : (term : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hterm
         field_simp [hden_q, hk_q, hterm_q]
         ring
-      by_cases hmod : (k % 64 == 63) = true
-      · simp only [hmod, ↓reduceIte]
-        rcases normPair_rat (num', den') hden' with ⟨h1, h2⟩
-        exact ⟨h1.trans h_raw, h2⟩
-      · simp only [hmod, Bool.false_eq_true, ↓reduceIte]
-        exact ⟨h_raw, hden'⟩
-    have hterm' : term * m ^ 2 ≠ 0 := Nat.mul_ne_zero hterm (pow_ne_zero 2 hm)
-    rcases ih (k + 1) (-sgn) (term * m ^ 2) hterm'
-      (if k % 64 == 63 then normPair (num', den') else (num', den')).1
-      (if k % 64 == 63 then normPair (num', den') else (num', den')).2
-      hp_eq.2 with ⟨h_rec, h_res_den⟩
-    refine ⟨?_, h_res_den⟩
-    rw [h_rec, hp_eq.1, Finset.sum_range_succ']
-    have h_sum_eq :
-        (∑ j ∈ Finset.range n,
-          ((-sgn : ℤ) * (-1 : ℚ) ^ j) / (((2 * (k + 1 + j) + 1 : ℕ) : ℚ) * (((term * m ^ 2 : ℕ) : ℚ) * ((m : ℚ) ^ 2) ^ j))) =
-        (∑ j ∈ Finset.range n,
-          ((sgn : ℚ) * (-1 : ℚ) ^ (j + 1)) / (((2 * (k + (j + 1)) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ (j + 1)))) := by
-      refine Finset.sum_congr rfl fun j _ => ?_
-      have h_idx : k + (j + 1) = k + 1 + j := by omega
-      rw [h_idx, pow_succ, pow_succ]
-      push_cast
-      ring
-    rw [h_sum_eq]
-    simp only [Nat.add_zero, pow_zero, mul_one]
+      have h_rest :
+          (∑ j ∈ Finset.range n,
+            (((-sgn : ℤ) : ℚ) * (-1 : ℚ) ^ j) / (((2 * (k + 1 + j) + 1 : ℕ) : ℚ) * (((term * m ^ 2 : ℕ) : ℚ) * ((m : ℚ) ^ 2) ^ j))) =
+          (∑ j ∈ Finset.range n,
+            ((sgn : ℚ) * (-1 : ℚ) ^ (j + 1)) / (((2 * (k + (j + 1)) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ (j + 1)))) := by
+        refine Finset.sum_congr rfl fun j _ => ?_
+        have h_idx : k + (j + 1) = k + 1 + j := by omega
+        rw [h_idx, pow_succ, pow_succ]
+        push_cast
+        ring
+      rw [h_step, h_rest, add_assoc]
+
+lemma blockLoop_spec (m : ℕ) (hm : m ≠ 0) (bSize B k : ℕ) (sgn : ℤ) (term : ℕ) (hterm : term ≠ 0)
+    (num : ℤ) (den : ℕ) (hden : den ≠ 0) :
+    let res := blockLoop (m ^ 2) bSize B k sgn term num den
+    (res.1 : ℚ) / (res.2 : ℚ) =
+      (num : ℚ) / (den : ℚ) + ∑ j ∈ Finset.range (B * bSize),
+        ((sgn : ℚ) * (-1 : ℚ) ^ j) / (((2 * (k + j) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ j)) ∧
+    res.2 ≠ 0 := by
+  induction B generalizing k sgn term num den with
+  | zero =>
+    simp [blockLoop, hden]
+  | succ B ih =>
+    dsimp [blockLoop]
+    rcases smallLoop_spec m hm bSize k sgn term hterm num den hden with ⟨hk, hsgn, htm, htm_ne, hdn_ne, hsum⟩
+    set r := smallLoop (m ^ 2) bSize k sgn term num den
+    rcases normPair_rat (r.2.2.2.1, r.2.2.2.2) hdn_ne with ⟨hnp_rat, hnp_den⟩
+    rcases ih r.1 r.2.1 r.2.2.1 htm_ne (normPair (r.2.2.2.1, r.2.2.2.2)).1 (normPair (r.2.2.2.1, r.2.2.2.2)).2 hnp_den with ⟨hrec, hrec_den⟩
+    refine ⟨?_, hrec_den⟩
+    rw [hrec, hnp_rat, hsum, add_assoc]
+    congr 1
+    have h_split : (B + 1) * bSize = bSize + B * bSize := by ring
+    rw [h_split, Finset.sum_range_add]
+    congr 1
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [hk, hsgn, htm]
+    have h_idx : k + (bSize + j) = k + bSize + j := by omega
+    rw [h_idx, pow_add, pow_add]
+    push_cast
     ring
 
-lemma arctanInvPartialSum_eq_pair (m K : ℕ) (hm : m ≠ 0) :
-    let res := machinPairLoop (m ^ 2) K 0 1 m 0 1
-    (arctanInvPartialSum m K : ℚ) = (res.1 : ℚ) / (res.2 : ℚ) ∧ res.2 ≠ 0 := by
-  rcases machinPairLoop_eq_sum m hm K 0 1 m hm 0 1 one_ne_zero with ⟨h1, h2⟩
+lemma arctanInvPartialSum_eq_block (m bSize B : ℕ) (hm : m ≠ 0) :
+    let res := blockLoop (m ^ 2) bSize B 0 1 m 0 1
+    arctanInvPartialSum m (B * bSize) = (res.1 : ℚ) / (res.2 : ℚ) ∧ res.2 ≠ 0 := by
+  rcases blockLoop_spec m hm bSize B 0 1 m hm 0 1 one_ne_zero with ⟨h1, h2⟩
   refine ⟨?_, h2⟩
   rw [h1]
   simp only [Int.cast_zero, Nat.cast_one, zero_div, zero_add, Int.cast_one, one_mul]
@@ -131,88 +157,89 @@ lemma arctanInvPartialSum_eq_pair (m K : ℕ) (hm : m ≠ 0) :
   refine Finset.sum_congr rfl fun j _ => ?_
   have h_pow : (m : ℚ) ^ (2 * j + 1) = (m : ℚ) * ((m : ℚ) ^ 2) ^ j := by
     rw [pow_add, pow_one, pow_mul]
-    ring
   rw [h_pow]
-def piLowerPair (N1 N2 : ℕ) : ℤ × ℕ :=
-  let p1 := machinPairLoop 25 (2 * N1) 0 1 5 0 1
-  let p2 := machinPairLoop (239 ^ 2) (2 * N2 + 1) 0 1 239 0 1
+def piLowerPair : ℤ × ℕ :=
+  let p1 := blockLoop (5 ^ 2) 80 90 0 1 5 0 1
+  let p2 := blockLoop (239 ^ 2) 73 29 0 1 239 0 1
   normPair (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2)
 
-def piUpperPair (N1 N2 : ℕ) : ℤ × ℕ :=
-  let p1 := machinPairLoop 25 (2 * N1 + 1) 0 1 5 0 1
-  let p2 := machinPairLoop (239 ^ 2) (2 * N2) 0 1 239 0 1
+def piUpperPair : ℤ × ℕ :=
+  let p1 := blockLoop (5 ^ 2) 85 85 0 1 5 0 1
+  let p2 := blockLoop (239 ^ 2) 70 30 0 1 239 0 1
   normPair (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2)
 
-lemma piLowerMachin_eq_pair (N1 N2 : ℕ) :
-    let res := piLowerPair N1 N2
-    piLowerMachin N1 N2 = (res.1 : ℚ) / (res.2 : ℚ) ∧ res.2 ≠ 0 := by
-  rcases arctanInvPartialSum_eq_pair 5 (2 * N1) (by decide) with ⟨h5, hd5⟩
-  rcases arctanInvPartialSum_eq_pair 239 (2 * N2 + 1) (by decide) with ⟨h239, hd239⟩
+lemma piLowerMachin_eq_pair :
+    piLowerMachin 3600 1058 = (piLowerPair.1 : ℚ) / (piLowerPair.2 : ℚ) ∧ piLowerPair.2 ≠ 0 := by
+  have h5 := arctanInvPartialSum_eq_block 5 80 90 (by decide)
+  have h239 := arctanInvPartialSum_eq_block 239 73 29 (by decide)
   dsimp [piLowerPair]
-  set p1 := machinPairLoop 25 (2 * N1) 0 1 5 0 1
-  set p2 := machinPairLoop (239 ^ 2) (2 * N2 + 1) 0 1 239 0 1
-  have hd_prod : p1.2 * p2.2 ≠ 0 := Nat.mul_ne_zero hd5 hd239
+  set p1 := blockLoop (5 ^ 2) 80 90 0 1 5 0 1
+  set p2 := blockLoop (239 ^ 2) 73 29 0 1 239 0 1
+  have hd_prod : p1.2 * p2.2 ≠ 0 := Nat.mul_ne_zero h5.2 h239.2
   rcases normPair_rat (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2) hd_prod with ⟨hn1, hn2⟩
   refine ⟨?_, hn2⟩
   rw [hn1]
   dsimp [piLowerMachin, arctanInvLower, arctanInvUpper]
-  rw [h5, h239]
-  have hd5_q : (p1.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hd5
-  have hd239_q : (p2.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hd239
+  have h5' : arctanInvPartialSum 5 (2 * 3600) = (p1.1 : ℚ) / (p1.2 : ℚ) := h5.1
+  have h239' : arctanInvPartialSum 239 (2 * 1058 + 1) = (p2.1 : ℚ) / (p2.2 : ℚ) := h239.1
+  rw [h5', h239']
+  have hd5_q : (p1.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h5.2
+  have hd239_q : (p2.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h239.2
   push_cast
   field_simp [hd5_q, hd239_q]
   ring
 
-lemma piUpperMachin_eq_pair (N1 N2 : ℕ) :
-    let res := piUpperPair N1 N2
-    piUpperMachin N1 N2 = (res.1 : ℚ) / (res.2 : ℚ) ∧ res.2 ≠ 0 := by
-  rcases arctanInvPartialSum_eq_pair 5 (2 * N1 + 1) (by decide) with ⟨h5, hd5⟩
-  rcases arctanInvPartialSum_eq_pair 239 (2 * N2) (by decide) with ⟨h239, hd239⟩
+lemma piUpperMachin_eq_pair :
+    piUpperMachin 3612 1050 = (piUpperPair.1 : ℚ) / (piUpperPair.2 : ℚ) ∧ piUpperPair.2 ≠ 0 := by
+  have h5 := arctanInvPartialSum_eq_block 5 85 85 (by decide)
+  have h239 := arctanInvPartialSum_eq_block 239 70 30 (by decide)
   dsimp [piUpperPair]
-  set p1 := machinPairLoop 25 (2 * N1 + 1) 0 1 5 0 1
-  set p2 := machinPairLoop (239 ^ 2) (2 * N2) 0 1 239 0 1
-  have hd_prod : p1.2 * p2.2 ≠ 0 := Nat.mul_ne_zero hd5 hd239
+  set p1 := blockLoop (5 ^ 2) 85 85 0 1 5 0 1
+  set p2 := blockLoop (239 ^ 2) 70 30 0 1 239 0 1
+  have hd_prod : p1.2 * p2.2 ≠ 0 := Nat.mul_ne_zero h5.2 h239.2
   rcases normPair_rat (16 * p1.1 * (p2.2 : ℤ) - 4 * p2.1 * (p1.2 : ℤ), p1.2 * p2.2) hd_prod with ⟨hn1, hn2⟩
   refine ⟨?_, hn2⟩
   rw [hn1]
   dsimp [piUpperMachin, arctanInvLower, arctanInvUpper]
-  rw [h5, h239]
-  have hd5_q : (p1.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hd5
-  have hd239_q : (p2.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hd239
+  have h5' : arctanInvPartialSum 5 (2 * 3612 + 1) = (p1.1 : ℚ) / (p1.2 : ℚ) := h5.1
+  have h239' : arctanInvPartialSum 239 (2 * 1050) = (p2.1 : ℚ) / (p2.2 : ℚ) := h239.1
+  rw [h5', h239']
+  have hd5_q : (p1.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h5.2
+  have hd239_q : (p2.2 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h239.2
   push_cast
   field_simp [hd5_q, hd239_q]
   ring
 
 theorem check_int_lower :
-    (pi_lo_num_val : ℤ) * ((piLowerPair 3580 1055).2 : ℤ) < (piLowerPair 3580 1055).1 * (scale_pi_val : ℤ) := by
-  dsimp [pi_lo_num_val, scale_pi_val, piLowerPair, machinPairLoop, normPair]
+    (pi_lo_num_val : ℤ) * (piLowerPair.2 : ℤ) < piLowerPair.1 * (scale_pi_val : ℤ) := by
+  dsimp [pi_lo_num_val, scale_pi_val, piLowerPair, blockLoop, smallLoop, normPair]
   decide
 
 theorem check_int_upper :
-    (piUpperPair 3580 1055).1 * (scale_pi_val : ℤ) < (pi_hi_num_val : ℤ) * ((piUpperPair 3580 1055).2 : ℤ) := by
-  dsimp [pi_hi_num_val, scale_pi_val, piUpperPair, machinPairLoop, normPair]
+    piUpperPair.1 * (scale_pi_val : ℤ) < (pi_hi_num_val : ℤ) * (piUpperPair.2 : ℤ) := by
+  dsimp [pi_hi_num_val, scale_pi_val, piUpperPair, blockLoop, smallLoop, normPair]
   decide
 
 theorem machin_unterhalb_pi_lower :
-    meinZertifikat.pi_lower < piLowerMachin 3580 1055 := by
-  rcases piLowerMachin_eq_pair 3580 1055 with ⟨heq, hden⟩
+    meinZertifikat.pi_lower < piLowerMachin 3600 1058 := by
+  rcases piLowerMachin_eq_pair with ⟨heq, hden⟩
   rw [heq]
   dsimp [meinZertifikat, QuadraturZertifikat.pi_lower]
   have h_sc : (0 : ℚ) < (scale_pi_val : ℚ) := by
     dsimp [scale_pi_val]; positivity
-  have h_dn : (0 : ℚ) < ((piLowerPair 3580 1055).2 : ℚ) :=
+  have h_dn : (0 : ℚ) < (piLowerPair.2 : ℚ) :=
     Nat.cast_pos.mpr (Nat.pos_of_ne_zero hden)
   rw [div_lt_div_iff h_sc h_dn]
   exact_mod_cast check_int_lower
 
 theorem machin_oberhalb_pi_upper :
-    piUpperMachin 3580 1055 < meinZertifikat.pi_upper := by
-  rcases piUpperMachin_eq_pair 3580 1055 with ⟨heq, hden⟩
+    piUpperMachin 3612 1050 < meinZertifikat.pi_upper := by
+  rcases piUpperMachin_eq_pair with ⟨heq, hden⟩
   rw [heq]
   dsimp [meinZertifikat, QuadraturZertifikat.pi_upper]
   have h_sc : (0 : ℚ) < (scale_pi_val : ℚ) := by
     dsimp [scale_pi_val]; positivity
-  have h_dn : (0 : ℚ) < ((piUpperPair 3580 1055).2 : ℚ) :=
+  have h_dn : (0 : ℚ) < (piUpperPair.2 : ℚ) :=
     Nat.cast_pos.mpr (Nat.pos_of_ne_zero hden)
   rw [div_lt_div_iff h_dn h_sc]
   exact_mod_cast check_int_upper
@@ -221,15 +248,15 @@ noncomputable def real_pi_ist_konstruktiv :
     KonstruktivesPi meinZertifikat where
   val := Real.pi
   h_lower := by
-    have h1 : (meinZertifikat.pi_lower : ℝ) < (piLowerMachin 3580 1055 : ℝ) := by
+    have h1 : (meinZertifikat.pi_lower : ℝ) < (piLowerMachin 3600 1058 : ℝ) := by
       exact_mod_cast machin_unterhalb_pi_lower
-    have h2 : (piLowerMachin 3580 1055 : ℝ) < Real.pi :=
-      (pi_exact_interval_soundness 3580 1055).1
+    have h2 : (piLowerMachin 3600 1058 : ℝ) < Real.pi :=
+      (pi_exact_interval_soundness 3600 1058).1
     exact lt_trans h1 h2
   h_upper := by
-    have h1 : Real.pi < (piUpperMachin 3580 1055 : ℝ) :=
-      (pi_exact_interval_soundness 3580 1055).2
-    have h2 : (piUpperMachin 3580 1055 : ℝ) < (meinZertifikat.pi_upper : ℝ) := by
+    have h1 : Real.pi < (piUpperMachin 3612 1050 : ℝ) :=
+      (pi_exact_interval_soundness 3612 1050).2
+    have h2 : (piUpperMachin 3612 1050 : ℝ) < (meinZertifikat.pi_upper : ℝ) := by
       exact_mod_cast machin_oberhalb_pi_upper
     exact lt_trans h1 h2
 
@@ -260,3 +287,4 @@ theorem real_pi_archimedische_spirale_hoehensatz (a : ℝ) (ha : a > 0) :
 #print axioms real_pi_archimedische_spirale_hoehensatz
 
 end QuadraturVollbeweis
+

@@ -150,8 +150,7 @@ lemma smallLoop_spec (m : ℕ) (hm : m ≠ 0) (n k : ℕ) (sgn : ℤ) (term : �
       have h0 : (num' : ℚ) / (den' : ℚ) =
           (num : ℚ) / (den : ℚ) + ((sgn : ℚ) * (-1 : ℚ) ^ 0) /
           (((2 * (k + 0) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ 0)) := by
-        dsimp only [num', den', b, Nat.add_zero, pow_zero, mul_one]
-        push_cast
+        simp only [num', den', b, Nat.add_zero, pow_zero, mul_one, Int.cast_add, Int.cast_mul, Int.cast_natCast, Nat.cast_mul]
         have hden_q : (den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hden
         have hk_q : ((2 * k + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
         have ht_q : (term : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hterm

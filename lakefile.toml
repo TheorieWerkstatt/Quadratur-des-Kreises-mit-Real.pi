@@ -4,7 +4,7 @@ defaultTargets = ["QuadraturOhnePi", "MachinExakt", "Zertifikat", "QuadraturVoll
 
 [[require]]
 name = "mathlib"
-git = "https://github.com"
+scope = "leanprover-community"
 rev = "v4.14.0"
 
 [[lean_lib]]

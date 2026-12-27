@@ -128,328 +128,156 @@ lemma blockTreeFixed_eq_blockStateFixed (m2 bSize d B k : ℕ) (sgn : ℤ) (term
 lemma smallLoop_spec (m : ℕ) (hm : m ≠ 0) (n k : ℕ) (sgn : ℤ) (term : ℕ) (hterm : term ≠ 0)
     (num : ℤ) (den : ℕ) (hden : den ≠ 0) :
     let r := smallLoop (m ^ 2) n k sgn term num den
-    r.1 = k + n ∧
-    r.2.1 = sgn * (-1) ^ n ∧
-    r.2.2.1 = term * (m ^ 2) ^ n ∧
-    r.2.2.1 ≠ 0 ∧
-    r.2.2.2.2 ≠ 0 ∧
-    (r.2.2.2.1 : ℚ) / (r.2.2.2.2 : ℚ) =
-      (num : ℚ) / (den : ℚ) + ∑ j ∈ Finset.range n,
-        ((sgn : ℚ) * (-1 : ℚ) ^ j) / (((2 * (k + j) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ j)) := by
+    r.1 = k + n ∧ r.2.1 = sgn * (-1) ^ n ∧ r.2.2.1 = term * (m ^ 2) ^ n ∧
+    r.2.2.1 ≠ 0 ∧ r.2.2.2.2 ≠ 0 ∧
+    (r.2.2.2.1 : ℚ) / (r.2.2.2.2 : ℚ) = (num : ℚ) / (den : ℚ) +
+      ∑ j ∈ Finset.range n, ((sgn : ℚ) * (-1 : ℚ) ^ j) /
+        (((2 * (k + j) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ j)) := by
   induction n generalizing k sgn term num den with
-  | zero =>
-    simp [smallLoop, hterm, hden]
+  | zero => simp [smallLoop, hterm, hden]
   | succ n ih =>
     dsimp [smallLoop]
-    set b : ℕ := (2 * k + 1) * term
+    set b := (2 * k + 1) * term
     have hb : b ≠ 0 := Nat.mul_ne_zero (by omega) hterm
-    set num' : ℤ := num * (b : ℤ) + sgn * (den : ℤ)
-    set den' : ℕ := den * b
-    have hden' : den' ≠ 0 := Nat.mul_ne_zero hden hb
-    have hterm' : term * m ^ 2 ≠ 0 := Nat.mul_ne_zero hterm (pow_ne_zero 2 hm)
-    rcases ih (k + 1) (-sgn) (term * m ^ 2) hterm' num' den' hden' with ⟨hk, hsgn, htm, htm_ne, hdn_ne, hsum⟩
-    refine ⟨?_, ?_, ?_, htm_ne, hdn_ne, ?_⟩
-    · omega
-    · rw [hsgn, pow_succ]; ring
-    · rw [htm, pow_succ]; ring
+    rcases ih (k + 1) (-sgn) (term * m ^ 2) (Nat.mul_ne_zero hterm (pow_ne_zero 2 hm))
+      (num * b + sgn * den) (den * b) (Nat.mul_ne_zero hden hb) with ⟨hk, hs, ht, htn, hdn, hsum⟩
+    refine ⟨by omega, ?_, ?_, htn, hdn, ?_⟩
+    · rw [hs, pow_succ]; ring
+    · rw [ht, pow_succ]; ring
     · rw [hsum, Finset.sum_range_succ']
-      have h_step : (num' : ℚ) / (den' : ℚ) =
-          (num : ℚ) / (den : ℚ) + ((sgn : ℚ) * (-1 : ℚ) ^ 0) / (((2 * (k + 0) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ 0)) := by
-        dsimp [num', den', b]
-        simp only [Nat.add_zero, pow_zero, mul_one]
-        push_cast
-        have hden_q : (den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hden
-        have hk_q : ((2 * k + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-        have hterm_q : (term : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hterm
-        field_simp [hden_q, hk_q, hterm_q]
-      have h_rest :
-          (∑ j ∈ Finset.range n,
-            (((-sgn : ℤ) : ℚ) * (-1 : ℚ) ^ j) / (((2 * (k + 1 + j) + 1 : ℕ) : ℚ) * (((term * m ^ 2 : ℕ) : ℚ) * ((m : ℚ) ^ 2) ^ j))) =
-          (∑ j ∈ Finset.range n,
-            ((sgn : ℚ) * (-1 : ℚ) ^ (j + 1)) / (((2 * (k + (j + 1)) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ (j + 1)))) := by
-        refine Finset.sum_congr rfl fun j _ => ?_
-        have h_idx : k + (j + 1) = k + 1 + j := by omega
-        rw [h_idx, pow_succ, pow_succ]
-        push_cast
-        ring
-      rw [h_step, h_rest]
-      ring
+      have h0 : ((num * (b : ℤ) + sgn * (den : ℤ) : ℤ) : ℚ) / ((den * b : ℕ) : ℚ) =
+          (num : ℚ) / (den : ℚ) + ((sgn : ℚ) * (-1 : ℚ) ^ 0) /
+          (((2 * (k + 0) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ 0)) := by
+        dsimp [b]; simp only [Nat.add_zero, pow_zero, mul_one]; push_cast
+        field_simp [Nat.cast_ne_zero.mpr hden, Nat.cast_ne_zero.mpr (show 2 * k + 1 ≠ 0 by omega), Nat.cast_ne_zero.mpr hterm]
+      rw [h0]; congr 1
+      refine Finset.sum_congr rfl fun j _ => ?_
+      have : k + (j + 1) = k + 1 + j := by omega
+      rw [this, pow_succ, pow_succ]; push_cast; ring
 
 lemma int_ediv_bounds (a : ℤ) (b : ℕ) (hb : 0 < b) :
-    (a : ℚ) / (b : ℚ) - 1 < ((a / (b : ℤ) : ℤ) : ℚ) ∧
-    ((a / (b : ℤ) : ℤ) : ℚ) ≤ (a : ℚ) / (b : ℚ) := by
-  have hb_z : (0 : ℤ) < (b : ℤ) := Int.ofNat_lt.mpr hb
-  have hb_q : (0 : ℚ) < (b : ℚ) := Nat.cast_pos.mpr hb
-  have h1 : (a / (b : ℤ)) * (b : ℤ) ≤ a := Int.ediv_mul_le a (ne_of_gt hb_z)
-  have h2 : a < (a / (b : ℤ) + 1) * (b : ℤ) := by
-    have hmod := Int.emod_lt_of_pos a hb_z
-    have hdivmod := Int.ediv_add_emod a (b : ℤ)
-    linarith
-  have h1q : (((a / (b : ℤ) : ℤ) : ℚ)) * (b : ℚ) ≤ (a : ℚ) := by exact_mod_cast h1
-  have h2q : (a : ℚ) < (((a / (b : ℤ) : ℤ) : ℚ) + 1) * (b : ℚ) := by exact_mod_cast h2
-  refine ⟨?_, ?_⟩
-  · rw [sub_lt_iff_lt_add, div_lt_iff₀ hb_q]
-    linarith
-  · exact (div_le_iff₀ hb_q).mpr h1q
+    (a : ℚ) / (b : ℚ) - 1 < ((a / (b : ℤ) : ℤ) : ℚ) ∧ ((a / (b : ℤ) : ℤ) : ℚ) ≤ (a : ℚ) / (b : ℚ) := by
+  have hbz : (0 : ℤ) < b := Int.ofNat_lt.mpr hb
+  have hbq : (0 : ℚ) < b := Nat.cast_pos.mpr hb
+  have h1q : (((a / (b : ℤ) : ℤ) : ℚ)) * b ≤ a := by exact_mod_cast Int.ediv_mul_le a (ne_of_gt hbz)
+  have h2q : (a : ℚ) < (((a / (b : ℤ) : ℤ) : ℚ) + 1) * b := by
+    exact_mod_cast (show a < (a / b + 1) * b by linarith [Int.emod_lt_of_pos a hbz, Int.ediv_add_emod a b])
+  exact ⟨by rw [sub_lt_iff_lt_add, div_lt_iff₀ hbq]; linarith, (div_le_iff₀ hbq).mpr h1q⟩
 
 lemma blockStateFixed_bounds (m : ℕ) (hm : m ≠ 0) (bSize B k : ℕ) (sgn : ℤ) (term : ℕ) (hterm : term ≠ 0) (acc : ℤ) :
     let res := blockStateFixed (m ^ 2) bSize B k sgn term acc
     let exactSum : ℚ := ∑ j ∈ Finset.range (B * bSize),
       ((sgn : ℚ) * (-1 : ℚ) ^ j) / (((2 * (k + j) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ j))
-    (acc : ℚ) / (FScale : ℚ) + exactSum - (B : ℚ) / (FScale : ℚ) ≤ (res.2.2.2 : ℚ) / (FScale : ℚ) ∧
-    (res.2.2.2 : ℚ) / (FScale : ℚ) ≤ (acc : ℚ) / (FScale : ℚ) + exactSum := by
+    (acc : ℚ) / FScale + exactSum - B / FScale ≤ res.2.2.2 / FScale ∧
+    (res.2.2.2 : ℚ) / FScale ≤ acc / FScale + exactSum := by
   induction B generalizing k sgn term acc with
-  | zero =>
-    simp [blockStateFixed]
+  | zero => simp [blockStateFixed]
   | succ B ih =>
     dsimp [blockStateFixed, oneBlockFixed]
     rcases smallLoop_spec m hm bSize k sgn term hterm 0 1 one_ne_zero with ⟨hk, hsgn, htm, htm_ne, hdn_ne, hsum⟩
     set r := smallLoop (m ^ 2) bSize k sgn term 0 1
-    set delta : ℤ := (r.2.2.2.1 * (FScale : ℤ)) / (r.2.2.2.2 : ℤ)
+    set delta : ℤ := (r.2.2.2.1 * FScale) / r.2.2.2.2
     rcases ih r.1 r.2.1 r.2.2.1 htm_ne (acc + delta) with ⟨hlo, hhi⟩
-    have h_fpos := FScale_pos
-    have h_dn_pos : 0 < r.2.2.2.2 := Nat.pos_of_ne_zero hdn_ne
-    rcases int_ediv_bounds (r.2.2.2.1 * (FScale : ℤ)) r.2.2.2.2 h_dn_pos with ⟨hd_lo, hd_hi⟩
-    have h_blk : (r.2.2.2.1 : ℚ) / (r.2.2.2.2 : ℚ) =
+    rcases int_ediv_bounds (r.2.2.2.1 * FScale) r.2.2.2.2 (Nat.pos_of_ne_zero hdn_ne) with ⟨hd_lo, hd_hi⟩
+    have hfp := FScale_pos
+    have hblk : (r.2.2.2.1 : ℚ) / r.2.2.2.2 =
         ∑ j ∈ Finset.range bSize, ((sgn : ℚ) * (-1 : ℚ) ^ j) / (((2 * (k + j) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ j)) := by
       rw [hsum]; simp
-    have h_delta_lo : (r.2.2.2.1 : ℚ) / (r.2.2.2.2 : ℚ) - 1 / (FScale : ℚ) ≤ (delta : ℚ) / (FScale : ℚ) := by
-      have h1 : ((r.2.2.2.1 * (FScale : ℤ) : ℤ) : ℚ) / (r.2.2.2.2 : ℚ) - 1 < (delta : ℚ) := hd_lo
-      push_cast at h1
-      rw [div_le_iff₀ h_fpos]
-      calc ((r.2.2.2.1 : ℚ) / (r.2.2.2.2 : ℚ) - 1 / (FScale : ℚ)) * (FScale : ℚ)
-        _ = (r.2.2.2.1 : ℚ) * (FScale : ℚ) / (r.2.2.2.2 : ℚ) - 1 := by field_simp [ne_of_gt h_fpos]
-        _ ≤ (delta : ℚ) := le_of_lt h1
-    have h_delta_hi : (delta : ℚ) / (FScale : ℚ) ≤ (r.2.2.2.1 : ℚ) / (r.2.2.2.2 : ℚ) := by
-      have h1 : (delta : ℚ) ≤ ((r.2.2.2.1 * (FScale : ℤ) : ℤ) : ℚ) / (r.2.2.2.2 : ℚ) := hd_hi
-      push_cast at h1
-      rw [div_le_iff₀ h_fpos]
-      calc (delta : ℚ) ≤ (r.2.2.2.1 : ℚ) * (FScale : ℚ) / (r.2.2.2.2 : ℚ) := h1
-        _ = (r.2.2.2.1 : ℚ) / (r.2.2.2.2 : ℚ) * (FScale : ℚ) := by ring
-    have h_split : (B + 1) * bSize = bSize + B * bSize := by ring
-    have h_sum_split :
-        (∑ j ∈ Finset.range ((B + 1) * bSize),
+    have hdlo : (r.2.2.2.1 : ℚ) / r.2.2.2.2 - 1 / FScale ≤ delta / FScale := by
+      push_cast at hd_lo; rw [div_le_iff₀ hfp]
+      calc ((r.2.2.2.1 : ℚ) / r.2.2.2.2 - 1 / FScale) * FScale = r.2.2.2.1 * FScale / r.2.2.2.2 - 1 := by field_simp [ne_of_gt hfp]
+        _ ≤ delta := le_of_lt hd_lo
+    have hdhi : (delta : ℚ) / FScale ≤ r.2.2.2.1 / r.2.2.2.2 := by
+      push_cast at hd_hi; rw [div_le_iff₀ hfp]; linarith [show (r.2.2.2.1 : ℚ) * FScale / r.2.2.2.2 = r.2.2.2.1 / r.2.2.2.2 * FScale by ring]
+    have hsplit : (∑ j ∈ Finset.range ((B + 1) * bSize),
           ((sgn : ℚ) * (-1 : ℚ) ^ j) / (((2 * (k + j) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ j))) =
-        (∑ j ∈ Finset.range bSize,
-          ((sgn : ℚ) * (-1 : ℚ) ^ j) / (((2 * (k + j) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ j))) +
-        (∑ j ∈ Finset.range (B * bSize),
-          (((r.2.1 : ℤ) : ℚ) * (-1 : ℚ) ^ j) / (((2 * (r.1 + j) + 1 : ℕ) : ℚ) * ((r.2.2.1 : ℚ) * ((m : ℚ) ^ 2) ^ j))) := by
-      rw [h_split, Finset.sum_range_add]
-      congr 1
+        (r.2.2.2.1 : ℚ) / r.2.2.2.2 + ∑ j ∈ Finset.range (B * bSize),
+          (((r.2.1 : ℤ) : ℚ) * (-1 : ℚ) ^ j) / (((2 * (r.1 + j) + 1 : ℕ) : ℚ) * ((r.2.2.1 : ℚ) * ((m : ℚ) ^ 2) ^ j)) := by
+      rw [show (B + 1) * bSize = bSize + B * bSize by ring, Finset.sum_range_add, hblk]; congr 1
       refine Finset.sum_congr rfl fun j _ => ?_
-      rw [hk, hsgn, htm]
-      have h_idx : k + (bSize + j) = k + bSize + j := by omega
-      rw [h_idx, pow_add, pow_add]
-      push_cast
-      ring
-    have h_acc_cast : ((acc + delta : ℤ) : ℚ) / (FScale : ℚ) = (acc : ℚ) / (FScale : ℚ) + (delta : ℚ) / (FScale : ℚ) := by
-      push_cast; ring
-    have h_B_cast : ((B + 1 : ℕ) : ℚ) / (FScale : ℚ) = (B : ℚ) / (FScale : ℚ) + 1 / (FScale : ℚ) := by
-      push_cast; ring
-    refine ⟨?_, ?_⟩
-    · calc (acc : ℚ) / (FScale : ℚ) +
-          (∑ j ∈ Finset.range ((B + 1) * bSize),
-            ((sgn : ℚ) * (-1 : ℚ) ^ j) / (((2 * (k + j) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ j))) -
-          ((B + 1 : ℕ) : ℚ) / (FScale : ℚ)
-        _ = (acc : ℚ) / (FScale : ℚ) + ((r.2.2.2.1 : ℚ) / (r.2.2.2.2 : ℚ) - 1 / (FScale : ℚ)) +
-            (∑ j ∈ Finset.range (B * bSize),
-              (((r.2.1 : ℤ) : ℚ) * (-1 : ℚ) ^ j) / (((2 * (r.1 + j) + 1 : ℕ) : ℚ) * ((r.2.2.1 : ℚ) * ((m : ℚ) ^ 2) ^ j))) -
-            (B : ℚ) / (FScale : ℚ) := by rw [h_sum_split, h_blk, h_B_cast]; ring
-        _ ≤ ((acc + delta : ℤ) : ℚ) / (FScale : ℚ) +
-            (∑ j ∈ Finset.range (B * bSize),
-              (((r.2.1 : ℤ) : ℚ) * (-1 : ℚ) ^ j) / (((2 * (r.1 + j) + 1 : ℕ) : ℚ) * ((r.2.2.1 : ℚ) * ((m : ℚ) ^ 2) ^ j))) -
-            (B : ℚ) / (FScale : ℚ) := by linarith
-        _ ≤ ((blockStateFixed (m ^ 2) bSize B r.1 r.2.1 r.2.2.1 (acc + delta)).2.2.2 : ℚ) / (FScale : ℚ) := hlo
-    · calc ((blockStateFixed (m ^ 2) bSize B r.1 r.2.1 r.2.2.1 (acc + delta)).2.2.2 : ℚ) / (FScale : ℚ)
-        _ ≤ ((acc + delta : ℤ) : ℚ) / (FScale : ℚ) +
-            (∑ j ∈ Finset.range (B * bSize),
-              (((r.2.1 : ℤ) : ℚ) * (-1 : ℚ) ^ j) / (((2 * (r.1 + j) + 1 : ℕ) : ℚ) * ((r.2.2.1 : ℚ) * ((m : ℚ) ^ 2) ^ j))) := hhi
-        _ ≤ (acc : ℚ) / (FScale : ℚ) + (r.2.2.2.1 : ℚ) / (r.2.2.2.2 : ℚ) +
-            (∑ j ∈ Finset.range (B * bSize),
-              (((r.2.1 : ℤ) : ℚ) * (-1 : ℚ) ^ j) / (((2 * (r.1 + j) + 1 : ℕ) : ℚ) * ((r.2.2.1 : ℚ) * ((m : ℚ) ^ 2) ^ j))) := by linarith
-        _ = (acc : ℚ) / (FScale : ℚ) +
-            (∑ j ∈ Finset.range ((B + 1) * bSize),
-              ((sgn : ℚ) * (-1 : ℚ) ^ j) / (((2 * (k + j) + 1 : ℕ) : ℚ) * ((term : ℚ) * ((m : ℚ) ^ 2) ^ j))) := by
-          rw [h_sum_split, h_blk]; ring
+      rw [hk, hsgn, htm, show k + (bSize + j) = k + bSize + j by omega, pow_add, pow_add]; push_cast; ring
+    have hacc : ((acc + delta : ℤ) : ℚ) / FScale = acc / FScale + delta / FScale := by push_cast; ring
+    have hBc : ((B + 1 : ℕ) : ℚ) / FScale = B / FScale + 1 / FScale := by push_cast; ring
+    rw [hsplit, hBc]; rw [hacc] at hlo hhi
+    exact ⟨by linarith, by linarith⟩
 
 lemma arctanInvPartialSum_fixed_bounds (m bSize B : ℕ) (hm : m ≠ 0) :
     let res := (blockTreeFixed (m ^ 2) bSize 10 B 0 1 m 0).2.2.2
-    arctanInvPartialSum m (B * bSize) - (B : ℚ) / (FScale : ℚ) ≤ (res : ℚ) / (FScale : ℚ) ∧
-    (res : ℚ) / (FScale : ℚ) ≤ arctanInvPartialSum m (B * bSize) := by
-  dsimp only
-  rw [blockTreeFixed_eq_blockStateFixed]
+    arctanInvPartialSum m (B * bSize) - B / FScale ≤ res / FScale ∧
+    (res : ℚ) / FScale ≤ arctanInvPartialSum m (B * bSize) := by
+  dsimp only; rw [blockTreeFixed_eq_blockStateFixed]
   rcases blockStateFixed_bounds m hm bSize B 0 1 m hm 0 with ⟨hlo, hhi⟩
   simp only [Int.cast_zero, zero_div, zero_add, Nat.zero_add, Int.cast_one, one_mul] at hlo hhi
-  have hsum_eq :
-      (∑ x ∈ Finset.range (B * bSize),
-        (-1 : ℚ) ^ x / (((2 * x + 1 : ℕ) : ℚ) * ((m : ℚ) * ((m : ℚ) ^ 2) ^ x))) =
+  have hsum : (∑ x ∈ Finset.range (B * bSize), (-1 : ℚ) ^ x / (((2 * x + 1 : ℕ) : ℚ) * ((m : ℚ) * ((m : ℚ) ^ 2) ^ x))) =
       arctanInvPartialSum m (B * bSize) := by
-    dsimp [arctanInvPartialSum]
     refine Finset.sum_congr rfl fun j _ => ?_
-    have h_pow : (m : ℚ) ^ (2 * j + 1) = (m : ℚ) * ((m : ℚ) ^ 2) ^ j := by
-      rw [pow_add, pow_one, pow_mul]
-      ring
-    rw [h_pow]
-  rw [hsum_eq] at hlo hhi
-  exact ⟨hlo, hhi⟩
-/-- Festkomma-Zähler (10^10050-skaliert) für untere und obere Machin-Schranke -/
+    rw [show (m : ℚ) ^ (2 * j + 1) = (m : ℚ) * ((m : ℚ) ^ 2) ^ j by rw [pow_add, pow_one, pow_mul]; ring]
+  rwa [hsum] at hlo hhi
 def piLowerFixedInt : ℤ :=
-  let a5 := (blockTreeFixed 25 10 10 720 0 1 5 0).2.2.2
-  let a239 := (blockTreeFixed 57121 15 10 141 0 1 239 0).2.2.2
-  16 * a5 - 4 * a239 - 12000
+  16 * (blockTreeFixed 25 10 10 720 0 1 5 0).2.2.2 - 4 * (blockTreeFixed 57121 15 10 141 0 1 239 0).2.2.2 - 12000
 
 def piUpperFixedInt : ℤ :=
-  let a5 := (blockTreeFixed 25 11 10 657 0 1 5 0).2.2.2
-  let a239 := (blockTreeFixed 57121 10 10 210 0 1 239 0).2.2.2
-  16 * a5 - 4 * a239 + 1000
+  16 * (blockTreeFixed 25 11 10 657 0 1 5 0).2.2.2 - 4 * (blockTreeFixed 57121 10 10 210 0 1 239 0).2.2.2 + 1000
 
-lemma piLowerFixed_le_machin :
-    (piLowerFixedInt : ℚ) / (FScale : ℚ) ≤ piLowerMachin 3600 1057 := by
+lemma piLowerFixed_le_machin : (piLowerFixedInt : ℚ) / FScale ≤ piLowerMachin 3600 1057 := by
   have h5 := arctanInvPartialSum_fixed_bounds 5 10 720 (by decide)
   have h239 := arctanInvPartialSum_fixed_bounds 239 15 141 (by decide)
-  dsimp [piLowerFixedInt, piLowerMachin, arctanInvLower, arctanInvUpper]
-  have h5_eq : 720 * 10 = 2 * 3600 := by decide
-  have h239_eq : 141 * 15 = 2 * 1057 + 1 := by decide
-  rw [h5_eq] at h5
-  rw [h239_eq] at h239
-  have h_fpos := FScale_pos
-  push_cast
-  have h_split :
-      (16 * ((blockTreeFixed 25 10 10 720 0 1 5 0).2.2.2 : ℚ) -
-       4 * ((blockTreeFixed 57121 15 10 141 0 1 239 0).2.2.2 : ℚ) - 12000) / (FScale : ℚ) =
-      16 * (((blockTreeFixed 25 10 10 720 0 1 5 0).2.2.2 : ℚ) / (FScale : ℚ)) -
-      4 * (((blockTreeFixed 57121 15 10 141 0 1 239 0).2.2.2 : ℚ) / (FScale : ℚ)) -
-      12000 / (FScale : ℚ) := by ring
-  rw [h_split]
-  have h5_hi : ((blockTreeFixed 25 10 10 720 0 1 5 0).2.2.2 : ℚ) / (FScale : ℚ) ≤
-      arctanInvPartialSum 5 (2 * 3600) := h5.2
-  have h239_lo : arctanInvPartialSum 239 (2 * 1057 + 1) - (141 : ℚ) / (FScale : ℚ) ≤
-      ((blockTreeFixed 57121 15 10 141 0 1 239 0).2.2.2 : ℚ) / (FScale : ℚ) := h239.1
-  linarith
+  rw [show 720 * 10 = 2 * 3600 by decide] at h5
+  rw [show 141 * 15 = 2 * 1057 + 1 by decide] at h239
+  dsimp [piLowerFixedInt, piLowerMachin, arctanInvLower, arctanInvUpper]; push_cast
+  have hs : (16 * ((blockTreeFixed 25 10 10 720 0 1 5 0).2.2.2 : ℚ) -
+      4 * ((blockTreeFixed 57121 15 10 141 0 1 239 0).2.2.2 : ℚ) - 12000) / FScale =
+      16 * (((blockTreeFixed 25 10 10 720 0 1 5 0).2.2.2 : ℚ) / FScale) -
+      4 * (((blockTreeFixed 57121 15 10 141 0 1 239 0).2.2.2 : ℚ) / FScale) - 12000 / FScale := by ring
+  rw [hs]; linarith [h5.2, h239.1]
 
-lemma machin_le_piUpperFixed :
-    piUpperMachin 3613 1050 ≤ (piUpperFixedInt : ℚ) / (FScale : ℚ) := by
+lemma machin_le_piUpperFixed : piUpperMachin 3613 1050 ≤ (piUpperFixedInt : ℚ) / FScale := by
   have h5 := arctanInvPartialSum_fixed_bounds 5 11 657 (by decide)
   have h239 := arctanInvPartialSum_fixed_bounds 239 10 210 (by decide)
-  dsimp [piUpperFixedInt, piUpperMachin, arctanInvLower, arctanInvUpper]
-  have h5_eq : 657 * 11 = 2 * 3613 + 1 := by decide
-  have h239_eq : 210 * 10 = 2 * 1050 := by decide
-  rw [h5_eq] at h5
-  rw [h239_eq] at h239
-  have h_fpos := FScale_pos
-  push_cast
-  have h_split :
-      (16 * ((blockTreeFixed 25 11 10 657 0 1 5 0).2.2.2 : ℚ) -
-       4 * ((blockTreeFixed 57121 10 10 210 0 1 239 0).2.2.2 : ℚ) + 1000) / (FScale : ℚ) =
-      16 * (((blockTreeFixed 25 11 10 657 0 1 5 0).2.2.2 : ℚ) / (FScale : ℚ)) -
-      4 * (((blockTreeFixed 57121 10 10 210 0 1 239 0).2.2.2 : ℚ) / (FScale : ℚ)) +
-      1000 / (FScale : ℚ) := by ring
-  rw [h_split]
-  have h5_lo : arctanInvPartialSum 5 (2 * 3613 + 1) - (657 : ℚ) / (FScale : ℚ) ≤
-      ((blockTreeFixed 25 11 10 657 0 1 5 0).2.2.2 : ℚ) / (FScale : ℚ) := h5.1
-  have h239_hi : ((blockTreeFixed 57121 10 10 210 0 1 239 0).2.2.2 : ℚ) / (FScale : ℚ) ≤
-      arctanInvPartialSum 239 (2 * 1050) := h239.2
-  linarith
+  rw [show 657 * 11 = 2 * 3613 + 1 by decide] at h5
+  rw [show 210 * 10 = 2 * 1050 by decide] at h239
+  dsimp [piUpperFixedInt, piUpperMachin, arctanInvLower, arctanInvUpper]; push_cast
+  have hs : (16 * ((blockTreeFixed 25 11 10 657 0 1 5 0).2.2.2 : ℚ) -
+      4 * ((blockTreeFixed 57121 10 10 210 0 1 239 0).2.2.2 : ℚ) + 1000) / FScale =
+      16 * (((blockTreeFixed 25 11 10 657 0 1 5 0).2.2.2 : ℚ) / FScale) -
+      4 * (((blockTreeFixed 57121 10 10 210 0 1 239 0).2.2.2 : ℚ) / FScale) + 1000 / FScale := by ring
+  rw [hs]; linarith [h5.1, h239.2]
 
-/-- Zerlegt den 20.070-stelligen Integer-Vergleich in maximal 1.000-stellige Schritte (0 Stack-Überlauf!) -/
-def ltChunked (a b : ℤ) : ℕ → Bool
-  | 0 => decide (a < b)
-  | n + 1 =>
-      let B : ℤ := (fastPow10 1000 : ℤ)
-      let qa := a / B
-      let qb := b / B
-      if qa < qb then true
-      else if qb < qa then false
-      else ltChunked (a % B) (b % B) n
+theorem check_int_lower_10020 : (pi_lo_num_val : ℤ) < piLowerFixedInt / ((10 ^ 30 : ℕ) : ℤ) := by decide
+theorem check_int_upper_10020 : piUpperFixedInt / ((10 ^ 30 : ℕ) : ℤ) + 1 ≤ (pi_hi_num_val : ℤ) := by decide
 
-lemma ltChunked_sound (a b : ℤ) (n : ℕ) (h : ltChunked a b n = true) : a < b := by
-  induction n generalizing a b with
-  | zero =>
-    dsimp [ltChunked] at h
-    exact of_decide_eq_true h
-  | succ n ih =>
-    dsimp [ltChunked] at h
-    set B : ℤ := (fastPow10 1000 : ℤ)
-    have hB : 0 < B := by
-      dsimp [B]
-      have : 0 < fastPow10 1000 := by
-        rw [fastPow10Aux_eq 15 1000 (by decide)]
-        positivity
-      exact Int.ofNat_lt.mpr this
-    split_ifs at h with h1 h2
-    · have ha : a < (a / B + 1) * B := by
-        have := Int.emod_lt_of_pos a hB
-        have := Int.ediv_add_emod a B
-        linarith
-      have hb : (b / B) * B ≤ b := Int.ediv_mul_le b (ne_of_gt hB)
-      have hq : (a / B + 1) * B ≤ (b / B) * B :=
-        Int.mul_le_mul_of_nonneg_right (by omega) (le_of_lt hB)
-      linarith
-    · exact False.elim (Bool.false_ne_true h)
-    · have hq : a / B = b / B := by omega
-      have hrem : a % B < b % B := ih (a % B) (b % B) h
-      have ha := Int.ediv_add_emod a B
-      have hb := Int.ediv_add_emod b B
-      rw [hq] at ha
-      linarith
+lemma fscale_eq_scale_mul : (FScale : ℤ) = (scale_pi_val : ℤ) * ((10 ^ 30 : ℕ) : ℤ) := by
+  exact_mod_cast (show FScale = scale_pi_val * 10 ^ 30 by rw [FScale_eq_pow]; dsimp [scale_pi_val]; rw [← pow_add])
 
-theorem check_int_lower :
-    (pi_lo_num_val : ℤ) * (FScale : ℤ) < piLowerFixedInt * ((fastPow10 10020 : ℕ) : ℤ) :=
-  ltChunked_sound _ _ 22 (by decide)
-
-theorem check_int_upper :
-    piUpperFixedInt * ((fastPow10 10020 : ℕ) : ℤ) < (pi_hi_num_val : ℤ) * (FScale : ℤ) :=
-  ltChunked_sound _ _ 22 (by decide)
-
-theorem machin_unterhalb_pi_lower :
-    meinZertifikat.pi_lower < piLowerMachin 3600 1057 := by
-  have h_sc : (0 : ℚ) < (scale_pi_val : ℚ) := by
-    dsimp [scale_pi_val]; positivity
-  have h_fp := FScale_pos
-  have h1 : meinZertifikat.pi_lower < (piLowerFixedInt : ℚ) / (FScale : ℚ) := by
+theorem machin_unterhalb_pi_lower : meinZertifikat.pi_lower < piLowerMachin 3600 1057 := by
+  have hd : (0 : ℤ) < ((10 ^ 30 : ℕ) : ℤ) := by positivity
+  have hsc : (0 : ℤ) < scale_pi_val := by dsimp [scale_pi_val]; positivity
+  have hmul := Int.mul_lt_mul_of_pos_right check_int_lower_10020 hd
+  have hdiv := Int.ediv_mul_le piLowerFixedInt (ne_of_gt hd)
+  have hint : (pi_lo_num_val : ℤ) * FScale < piLowerFixedInt * scale_pi_val := by
+    rw [fscale_eq_scale_mul]; linarith [Int.mul_lt_mul_of_pos_right (lt_of_lt_of_le hmul hdiv) hsc]
+  have h1 : meinZertifikat.pi_lower < (piLowerFixedInt : ℚ) / FScale := by
     dsimp [meinZertifikat, QuadraturZertifikat.pi_lower]
-    rw [div_lt_div_iff₀ h_sc h_fp]
-    have h_sc_eq : (scale_pi_val : ℤ) = ((fastPow10 10020 : ℕ) : ℤ) := by
-      dsimp [scale_pi_val]
-      rw [fastPow10_eq_10020]
-    have h_int : (pi_lo_num_val : ℤ) * (FScale : ℤ) < piLowerFixedInt * (scale_pi_val : ℤ) := by
-      rw [h_sc_eq]
-      exact check_int_lower
-    exact_mod_cast h_int
+    rw [div_lt_div_iff₀ (by exact_mod_cast hsc) FScale_pos]; exact_mod_cast hint
   exact lt_of_lt_of_le h1 piLowerFixed_le_machin
 
-theorem machin_oberhalb_pi_upper :
-    piUpperMachin 3613 1050 < meinZertifikat.pi_upper := by
-  have h_sc : (0 : ℚ) < (scale_pi_val : ℚ) := by
-    dsimp [scale_pi_val]; positivity
-  have h_fp := FScale_pos
-  have h1 : (piUpperFixedInt : ℚ) / (FScale : ℚ) < meinZertifikat.pi_upper := by
+theorem machin_oberhalb_pi_upper : piUpperMachin 3613 1050 < meinZertifikat.pi_upper := by
+  have hd : (0 : ℤ) < ((10 ^ 30 : ℕ) : ℤ) := by positivity
+  have hsc : (0 : ℤ) < scale_pi_val := by dsimp [scale_pi_val]; positivity
+  have hlt : piUpperFixedInt < (piUpperFixedInt / ((10 ^ 30 : ℕ) : ℤ) + 1) * ((10 ^ 30 : ℕ) : ℤ) := by
+    linarith [Int.emod_lt_of_pos piUpperFixedInt hd, Int.ediv_add_emod piUpperFixedInt ((10 ^ 30 : ℕ) : ℤ)]
+  have hmul := Int.mul_le_mul_of_nonneg_right check_int_upper_10020 (le_of_lt hd)
+  have hint : piUpperFixedInt * scale_pi_val < (pi_hi_num_val : ℤ) * FScale := by
+    rw [fscale_eq_scale_mul]; linarith [Int.mul_lt_mul_of_pos_right (lt_of_lt_of_le hlt hmul) hsc]
+  have h1 : (piUpperFixedInt : ℚ) / FScale < meinZertifikat.pi_upper := by
     dsimp [meinZertifikat, QuadraturZertifikat.pi_upper]
-    rw [div_lt_div_iff₀ h_fp h_sc]
-    have h_sc_eq : (scale_pi_val : ℤ) = ((fastPow10 10020 : ℕ) : ℤ) := by
-      dsimp [scale_pi_val]
-      rw [fastPow10_eq_10020]
-    have h_int : piUpperFixedInt * (scale_pi_val : ℤ) < (pi_hi_num_val : ℤ) * (FScale : ℤ) := by
-      rw [h_sc_eq]
-      exact check_int_upper
-    exact_mod_cast h_int
+    rw [div_lt_div_iff₀ FScale_pos (by exact_mod_cast hsc)]; exact_mod_cast hint
   exact lt_of_le_of_lt machin_le_piUpperFixed h1
 
-noncomputable def real_pi_ist_konstruktiv :
-    KonstruktivesPi meinZertifikat where
+noncomputable def real_pi_ist_konstruktiv : KonstruktivesPi meinZertifikat where
   val := Real.pi
-  h_lower := by
-    have h1 : (meinZertifikat.pi_lower : ℝ) < (piLowerMachin 3600 1057 : ℝ) := by
-      exact_mod_cast machin_unterhalb_pi_lower
-    have h2 : (piLowerMachin 3600 1057 : ℝ) < Real.pi :=
-      (pi_exact_interval_soundness 3600 1057).1
-    exact lt_trans h1 h2
-  h_upper := by
-    have h1 : Real.pi < (piUpperMachin 3613 1050 : ℝ) :=
-      (pi_exact_interval_soundness 3613 1050).2
-    have h2 : (piUpperMachin 3613 1050 : ℝ) < (meinZertifikat.pi_upper : ℝ) := by
-      exact_mod_cast machin_oberhalb_pi_upper
-    exact lt_trans h1 h2
+  h_lower := lt_trans (by exact_mod_cast machin_unterhalb_pi_lower) (pi_exact_interval_soundness 3600 1057).1
+  h_upper := lt_trans (pi_exact_interval_soundness 3613 1050).2 (by exact_mod_cast machin_oberhalb_pi_upper)
 
 theorem real_pi_sicherheitskorridor_761 (d : ℝ) (hd : d ≠ 0) :
     let approx_area : ℝ := d ^ 2 * ((meinZertifikat.prozent_761_rat : ℝ) / 100)
@@ -478,6 +306,3 @@ theorem real_pi_archimedische_spirale_hoehensatz (a : ℝ) (ha : a > 0) :
 #print axioms real_pi_archimedische_spirale_hoehensatz
 
 end QuadraturVollbeweis
-
-
-

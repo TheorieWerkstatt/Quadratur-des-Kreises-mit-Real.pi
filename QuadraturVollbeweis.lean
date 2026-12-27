@@ -176,16 +176,40 @@ lemma blockLoop_step (m2 bSize B k : ℕ) (sgn : ℤ) (term : ℕ) (num : ℤ) (
       (smallLoop m2 bSize k sgn term num den).2.2.2.2)).2 = den' := congrArg (fun x => x.2.2.2.2) h
   rw [hk, hs, ht, hn, hd]
 
-elab "eval_blockLoop" : tactic => do
-  let mut steps := 0
-  while steps < 1000 do
-    steps := steps + 1
+lemma blockLoop_split (m2 bSize B1 B2 k : ℕ) (sgn : ℤ) (term : ℕ) (num : ℤ) (den : ℕ)
+    (k' : ℕ) (sgn' : ℤ) (term' : ℕ) (num' : ℤ) (den' : ℕ)
+    (h : blockLoop m2 bSize B1 k sgn term num den = blockLoop m2 bSize 0 k' sgn' term' num' den') :
+    blockLoop m2 bSize (B1 + B2) k sgn term num den =
+      blockLoop m2 bSize B2 k' sgn' term' num' den' := by
+  induction B1 generalizing k sgn term num den with
+  | zero =>
+    dsimp [blockLoop] at h ⊢
+    rcases h with ⟨h1, h2⟩
+    subst h1; subst h2
+    rfl
+  | succ B1 ih =>
+    rw [Nat.succ_add]
+    dsimp [blockLoop] at h ⊢
+    exact ih _ _ _ _ _ h
+
+elab "eval_60" : tactic => do
+  for _ in [0:60] do
     try
       Lean.Elab.Tactic.evalTactic (← `(tactic|
         rw [blockLoop_step (h := by norm_num [smallLoop, normPair])]
       ))
     catch _ =>
       break
+
+elab "eval_all_chunks" : tactic => do
+  for _ in [0:15] do
+    try
+      Lean.Elab.Tactic.evalTactic (← `(tactic|
+        rw [blockLoop_split (B1 := 60) (h := by eval_60)]
+      ))
+    catch _ =>
+      break
+  eval_60
   Lean.Elab.Tactic.evalTactic (← `(tactic| dsimp [blockLoop]))
 
 def piLowerPair : ℤ × ℕ :=
@@ -244,19 +268,19 @@ lemma piUpperMachin_eq_pair :
 
 lemma eval_p1_lower : ∃ r, blockLoop 25 10 720 0 1 5 0 1 = r := by
   refine ⟨?_, ?_⟩
-  eval_blockLoop
+  eval_all_chunks
 
 lemma eval_p2_lower : ∃ r, blockLoop 57121 15 141 0 1 239 0 1 = r := by
   refine ⟨?_, ?_⟩
-  eval_blockLoop
+  eval_all_chunks
 
 lemma eval_p1_upper : ∃ r, blockLoop 25 11 657 0 1 5 0 1 = r := by
   refine ⟨?_, ?_⟩
-  eval_blockLoop
+  eval_all_chunks
 
 lemma eval_p2_upper : ∃ r, blockLoop 57121 10 210 0 1 239 0 1 = r := by
   refine ⟨?_, ?_⟩
-  eval_blockLoop
+  eval_all_chunks
 
 theorem check_int_lower :
     (pi_lo_num_val : ℤ) * (piLowerPair.2 : ℤ) < piLowerPair.1 * (scale_pi_val : ℤ) := by
@@ -337,3 +361,5 @@ theorem real_pi_archimedische_spirale_hoehensatz (a : ℝ) (ha : a > 0) :
 #print axioms real_pi_archimedische_spirale_hoehensatz
 
 end QuadraturVollbeweis
+
+

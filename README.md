@@ -36,19 +36,3 @@ lake build
 - **Autor:** Arton Duraku ([ORCID: 0009-0005-8245-2848](https://orcid.org))
 - **Lizenz:** [CC BY-NC 4.0](https://creativecommons.org)
 
-## Zitieren (BibTeX)
-
-Wenn Sie diese formale Verifikation in eigenen Arbeiten verwenden, zitieren Sie sie bitte wie folgt:
-
-```bibtex
-@software{duraku_2026_quadratur_lean4,
-  author       = {Duraku, Arton},
-  title        = {{Formale Verifikation der Quadratur des Kreises mit real.pi in Lean 4}},
-  month        = dec,
-  year         = 2026,
-  publisher    = {Zenodo},
-  version      = {1.0.2},
-  doi          = {10.5281/zenodo.25702919},
-  url          = {https://doi.org}
-}
-```

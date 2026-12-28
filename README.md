@@ -1,4 +1,6 @@
 [![Lean 4 CI Verification](https://github.com)](https://github.com)
+[![DOI](https://zenodo.org)](https://doi.org/10.5281/zenodo.25702196)
+
 
 # Formale Verifikation der Quadratur des Kreises in Lean 4
 

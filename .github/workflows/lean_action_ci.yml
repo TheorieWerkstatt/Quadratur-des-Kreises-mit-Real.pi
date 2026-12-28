@@ -22,28 +22,19 @@ jobs:
       - name: Generate high-precision certificate (Zertifikat.lean)
         run: python3 generate_cert.py
 
-      - name: Install elan toolchain only
-        uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          mk_all-check: false
-          use-mathlib-cache: false
-          use-github-cache: false
-          check-reservoir-eligibility: false
-          leanchecker: false
-          lean4checker: false
-          lake-check: false
-          nanoda: false
-          axiom-audit: false
-
-      - name: Generate lake-manifest.json
-        run: lake update
-
       - name: Build and verify Lean 4 proofs
         uses: leanprover/lean-action@v1
         with:
           use-github-cache: true
           build-args: ""
+
+      - name: Verify Zertifikat.lean & print axiom audit in CI log
+        run: |
+          lake env lean Zertifikat.lean
+          lake env lean QuadraturVollbeweis.lean
+
+      - name: Upload Zertifikat.lean as build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zertifikat-10020-stellen
+          path: Zertifikat.lean

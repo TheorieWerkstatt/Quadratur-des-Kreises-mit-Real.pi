@@ -48,7 +48,7 @@ Wenn Sie diese formale Verifikation in eigenen Arbeiten verwenden, zitieren Sie 
   publisher    = {Zenodo},
   version      = {1.0.2},
   doi          = {10.5281/zenodo.25702919},
-  url          = {https://doi.org}
-}
+  [url          = {https://doi.org}
+}](https://doi.org + 10.5281/zenodo.25702919)
 
 **

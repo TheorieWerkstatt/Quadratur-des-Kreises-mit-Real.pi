@@ -36,7 +36,7 @@ lake build
 - **Autor:** Arton Duraku ([ORCID: 0009-0005-8245-2848](https://orcid.org))
 - **Lizenz:** [CC BY-NC 4.0](https://creativecommons.org)
 
-## Zitieren (BibTeX)
+**## Zitieren (BibTeX)
 
 Wenn Sie diese formale Verifikation in eigenen Arbeiten verwenden, zitieren Sie sie bitte wie folgt:
 
@@ -51,3 +51,4 @@ Wenn Sie diese formale Verifikation in eigenen Arbeiten verwenden, zitieren Sie 
   url          = {https://doi.org}
 }
 
+**

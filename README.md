@@ -1,3 +1,5 @@
+[![Lean 4 CI Verification](https://github.com)](https://github.com)
+
 # Formale Verifikation der Quadratur des Kreises in Lean 4
 
 Dieses Repository enthält eine vollständige, maschinengeprüfte formale Verifikation der **Quadratur des Kreises** in **Lean 4** (Mathlib) – **ohne `sorryAx`** und **ohne eigene Axiome** (`[propext, Classical.choice, Quot.sound]`).

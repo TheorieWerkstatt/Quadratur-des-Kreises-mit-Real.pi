@@ -158,9 +158,23 @@ lemma smallLoop_spec (m : ℕ) (hm : m ≠ 0) (n k : ℕ) (sgn : ℤ) (term : �
             (num : ℚ) * (((2 * k + 1 : ℕ) : ℚ) * (term : ℚ)) + (den : ℚ) * (sgn : ℚ) := by ring
         rw [div_add_div _ _ hden_q hmul_q, hc]
       rw [h0]
-      refine congrArg (fun s : ℚ => (num : ℚ) / (den : ℚ) + s) (Finset.sum_congr rfl fun j _ => ?_)
-      have : k + (j + 1) = k + 1 + j := by omega
-      rw [this, pow_succ, pow_succ]; push_cast; ring
+      have hshift :
+          (∑ j ∈ Finset.range n,
+            ((-sgn : ℤ) : ℚ) * (-1 : ℚ) ^ j /
+              (((2 * (k + 1 + j) + 1 : ℕ) : ℚ) *
+                (((term * m ^ 2 : ℕ) : ℚ) * ((m : ℚ) ^ 2) ^ j))) =
+          (∑ j ∈ Finset.range n,
+            (sgn : ℚ) * (-1 : ℚ) ^ (j + 1) /
+              (((2 * (k + (j + 1)) + 1 : ℕ) : ℚ) *
+                ((term : ℚ) * ((m : ℚ) ^ 2) ^ (j + 1)))) := by
+        apply Finset.sum_congr rfl
+        intro j _
+        have hidx : k + (j + 1) = k + 1 + j := by omega
+        rw [hidx, pow_succ]
+        push_cast
+        ring
+      rw [hshift]
+      ring
 
 lemma int_ediv_bounds (a : ℤ) (b : ℕ) (hb : 0 < b) :
     (a : ℚ) / (b : ℚ) - 1 < ((a / (b : ℤ) : ℤ) : ℚ) ∧ ((a / (b : ℤ) : ℤ) : ℚ) ≤ (a : ℚ) / (b : ℚ) := by
@@ -334,6 +348,12 @@ theorem real_pi_archimedische_spirale_hoehensatz (a : ℝ) (ha : a > 0) :
     quadrat_seite = a * Real.sqrt Real.pi ∧ quadrat_seite ^ 2 = Real.pi * a ^ 2 :=
   archimedische_spirale_hoehensatz_quadratur real_pi_ist_konstruktiv a ha
 
+#print axioms smallLoop_spec
+#print axioms blockStateFixed_bounds
+#print axioms piLowerFixed_le_machin
+#print axioms machin_le_piUpperFixed
+#print axioms check_int_lower_10020
+#print axioms check_int_upper_10020
 #print axioms real_pi_sicherheitskorridor_761
 #print axioms real_pi_sicherheitskorridor_10000
 #print axioms real_pi_archimedische_spirale_hoehensatz
